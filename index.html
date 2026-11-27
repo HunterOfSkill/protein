@@ -157,9 +157,9 @@ const KEY='protein-tracker-v1';
 const SEED={gp:180,gk:2500,entries:[
   {id:'e1',n:'Salamisticks',p:30,k:575,t:'2026-11-27T08:33'},
   {id:'e2',n:'Harzer',p:30,k:125,t:'2026-11-27T08:33'},
-  {id:'e3',n:'Shake',p:30,k:150,t:'2026-11-27T08:33'}],
+  {id:'e3',n:'Shake',p:30,k:105,t:'2026-11-27T08:33'}],
  tpl:[
-  {id:'t1',n:'Shake',p:30,k:150,u:9,c:9},{id:'t2',n:'Shake',p:60,k:300,u:8,c:8},
+  {id:'t1',n:'Shake',p:30,k:105,u:9,c:9},{id:'t2',n:'Shake',p:60,k:210,u:8,c:8},
   {id:'t3',n:'Harzer',p:30,k:125,u:7,c:7},{id:'t4',n:'Salamisticks',p:30,k:575,u:6,c:6},
   {id:'t5',n:'Wurstsalat 200g',p:20,k:460,u:5,c:5},{id:'t6',n:'Harzer',p:60,k:250,u:4,c:4},
   {id:'t7',n:'500g Quark',p:60,k:335,u:3,c:3},{id:'t8',n:'Quark 250g',p:30,k:170,u:2,c:2},
@@ -167,6 +167,9 @@ const SEED={gp:180,gk:2500,entries:[
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!S||!Array.isArray(S.entries)||!Array.isArray(S.tpl))S=JSON.parse(JSON.stringify(SEED));
+/* Korrektur: Shake hat 105 kcal pro 30 g Protein (vorher geschätzt 150) */
+if(!S.fix1){const fx=o=>{if(o&&o.n==='Shake'){if(o.p===30&&o.k===150)o.k=105;else if(o.p===60&&o.k===300)o.k=210}};
+  S.tpl.forEach(fx);S.entries.forEach(fx);S.fix1=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let today=dkey(new Date()),day=today,q='',F={},vEdit=false,vSort='freq',FOOD=[],persistAsked=false;
 /* KI-Schlüssel: liegt getrennt von den Einträgen, nur auf diesem Gerät, nie im Backup */
 const KIKEY='protein-tracker-ki';
