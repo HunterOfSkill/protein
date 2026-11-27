@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protein Tracker</title>
+<meta name="description" content="Protein und Kalorien zählen – mit Vorlagen, Lebensmittel-Suche und Tageszielen.">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Protein">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#111;--mute:#8a8a8f;--line:#e5e5ea;--fill:#e6e6eb;--dis:#bdbdc2;--or:#f0952e;--red:#e8483f;--kc:#2f7de1;--tbg:#1c1c1e;--tink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--mute:#8d8d93;--line:#2c2c2e;--fill:#2c2c2e;--dis:#3a3a3c;--kc:#4a9bff;--tbg:#f2f2f7;--tink:#111}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 130px}
+.top{display:flex;align-items:center;gap:8px}
+.pill{background:var(--card);border-radius:99px;padding:10px 18px;color:var(--or);font-weight:500;box-shadow:0 1px 3px #0001;min-height:44px;white-space:nowrap}
+.rbtn{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:0 1px 3px #0001;flex:none}
+.rbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.today{color:var(--or);font-size:15px;padding:0 6px;min-height:44px}
+.sp{flex:1}
+h1{font-size:34px;line-height:1.1;margin:18px 0 12px;font-weight:800}
+.warn{background:#f0952e22;border:1px solid #f0952e66;border-radius:12px;padding:10px 12px;font-size:15px;margin:0 0 12px}
+.search{width:100%;border:0;background:var(--fill);border-radius:12px;padding:10px 14px;font-size:16px;min-height:44px}
+.card{background:var(--card);border-radius:22px;padding:4px 20px;margin:14px 0}
+.goal{display:flex;gap:10px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.goal b{font-weight:600}.goal span{color:var(--mute)}.goal button{margin-left:auto;color:var(--or);min-height:32px}
+.ringbox{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:18px auto 8px}
+.ringbox svg{position:absolute;inset:0;width:100%;height:100%}
+.trk{fill:none;stroke:var(--fill)}
+.ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.ctr .pc{color:var(--mute);font-size:17px}.ctr .big{font-size:clamp(40px,13vw,56px);font-weight:800;letter-spacing:-1px}
+.ctr .lb{color:var(--mute);font-size:15px;margin-top:2px}.ctr .kc{color:var(--kc);font-weight:600;font-size:16px;margin-top:8px}
+.bars{display:grid;gap:12px;padding:8px 0 18px}
+.bar .h{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;gap:0 8px}.bar .h span{white-space:nowrap}.bar .h span:last-child{color:var(--mute);margin-left:auto}
+.bar .t{height:8px;background:var(--fill);border-radius:9px;margin-top:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--or),var(--red));transition:width .4s}
+.bar.k .t i{background:var(--kc)}
+h2{font-size:17px;color:var(--mute);font-weight:600;margin:24px 4px 0}
+h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
+.list{padding:0 20px}
+.item{display:flex;width:100%;text-align:left;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);min-height:56px}
+.item:last-child{border-bottom:0}
+.nm{flex:1;font-size:18px;overflow-wrap:anywhere}.nm small,.val small{display:block;color:var(--mute);font-size:14px}
+.val{text-align:right;font-size:20px;font-weight:600;white-space:nowrap}.val small{color:var(--kc);font-weight:500}
+.empty{color:var(--mute);padding:22px 0;text-align:center}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:14px;align-items:center;background:linear-gradient(transparent,var(--bg) 40%)}
+.add{background:var(--or);color:#fff;font-weight:600;border-radius:99px;padding:14px 30px;min-height:52px;box-shadow:0 4px 14px #f0952e55;white-space:nowrap}
+.note{color:var(--mute);font-size:13px;margin:6px 6px}
+/* Sheet */
+.ov{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:5}
+.ov.open{display:flex}
+.panel{background:var(--bg);width:100%;max-width:560px;max-height:94vh;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:28px 28px 0 0;padding:16px 16px calc(28px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.panel{animation:none}.bar .t i{transition:none}}
+.sh-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.sh-head b{font-size:17px}.ph{width:44px}
+.ok{color:var(--or)}.ok:disabled{color:var(--mute);opacity:.6}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--fill);border-radius:12px;padding:3px;margin-bottom:6px}
+.seg button{padding:8px 4px;border-radius:9px;font-size:15px;min-height:38px}.seg button[aria-pressed=true]{background:var(--card);font-weight:600;box-shadow:0 1px 3px #0002}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);min-height:56px}
+.card>.row:last-child{border-bottom:0}
+.row input:not([type=checkbox]),.row textarea{flex:1;border:0;background:none;font-size:18px;padding:4px 0;outline-offset:4px;width:100%}
+.row input.r{text-align:right}
+.row .u{white-space:nowrap}.row .u.kc{color:var(--kc)}
+.dtr{flex-wrap:wrap}.dt{margin-left:auto;flex:1 1 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.dt input{background:var(--fill)!important;border-radius:99px;padding:6px 12px!important;flex:none!important;width:auto!important;font-size:16px!important}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:99px;background:var(--fill);position:relative;margin-left:auto;cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+.sw:checked{background:#34c759}.sw:checked::after{left:22px}
+.panel[data-tab=food] .cm{display:none}
+.sbtn{color:#fff;background:var(--or);border-radius:99px;padding:8px 16px;min-height:40px;font-weight:600;font-size:16px;flex:none}
+.sbtn:disabled{background:var(--dis)}
+.kist{color:var(--mute);font-size:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+#fres .item{padding:12px 0;min-height:52px}#fres .nm{font-size:16px}#fres .val{font-size:17px}
+.row textarea{resize:vertical;min-height:64px;line-height:1.35}
+.photo{display:inline-flex;align-items:center;gap:8px;color:var(--or);min-height:44px;cursor:pointer}
+.photo input{display:none}.photo svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
+.sub{font-size:13px;color:var(--mute);padding:16px 0 0}
+.kicta{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+.kicta b{color:var(--ink);font-weight:600}.kicta button{color:var(--or);font-weight:600;min-height:44px;flex:none;font-size:16px}
+.note a{color:var(--or)}
+.res{text-align:center;color:var(--mute);min-height:24px;margin:4px 0}.res b{color:var(--ink)}.res em{font-style:normal;color:var(--kc);font-weight:600}
+.btn{display:block;width:100%;text-align:center;background:var(--or);color:#fff;font-weight:600;border-radius:99px;padding:15px;min-height:52px;margin:8px 0;cursor:pointer}
+.btn:disabled{background:var(--dis)}
+.btn.sec{background:var(--card);color:var(--or)}.btn.del{background:var(--card);color:var(--red)}
+.btn input[type=file]{display:none}
+.vhead{display:flex;align-items:center;gap:8px;margin:22px 4px 0}.vhead span{font-size:20px;font-weight:600;color:var(--mute);flex:1}
+.vhead select{border:0;background:none;color:var(--or);font-size:16px;min-height:44px;max-width:52%}.vhead button{color:var(--or);font-size:16px;min-height:44px}
+.paste{margin:8px 0}.paste summary{color:var(--or);min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none}
+.paste summary::-webkit-details-marker{display:none}
+.paste textarea{width:100%;min-height:110px;border:0;border-radius:16px;background:var(--card);padding:12px;font-size:16px;resize:vertical}
+.st{display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:14px 0}
+.st .d{color:var(--mute);font-size:15px}.st .t{height:22px;background:var(--fill);border-radius:7px;overflow:hidden}
+.st .t i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--red));border-radius:7px}
+.st .v{font-size:14px;text-align:right;white-space:nowrap}.st .v small{color:var(--kc)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tbg);color:var(--tink);padding:10px 16px;border-radius:14px;display:none;gap:14px;align-items:center;z-index:9;font-size:15px;width:max-content;max-width:92vw}
+.toast.on{display:flex}.toast button{color:var(--or);font-weight:600;min-height:36px}
+.add .sm{display:none}
+@media (max-width:360px){.add{padding:14px 22px}.add .lg{display:none}.add .sm{display:inline}.seg button{font-size:14px}.dock{gap:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <button class="rbtn" id="prev" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="pill" id="dlbl">Heute</button>
+    <button class="rbtn" id="next" aria-label="Nächster Tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="today" id="today" hidden>Heute</button>
+    <span class="sp"></span>
+    <button class="rbtn" id="set" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+  </div>
+  <h1>Protein Tracker</h1>
+  <p class="warn" id="warn" hidden>Speichern ist hier gerade nicht möglich (z. B. privater Modus). Einträge gehen beim Schließen verloren.</p>
+  <input class="search" id="q" type="search" placeholder="Suchen" autocomplete="off" aria-label="Einträge suchen">
+  <section class="card" id="sum"></section>
+  <h2 id="lh">Aufgenommenes Protein</h2>
+  <section class="card list" id="list"></section>
+</div>
+<div class="dock">
+  <button class="rbtn" id="food" aria-label="Lebensmittel suchen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18M19 3c-2 1.5-3 4.5-3 8h3v10"/></svg></button>
+  <button class="add" id="add"><span class="lg">Protein hinzufügen</span><span class="sm">Hinzufügen</span></button>
+  <button class="rbtn" id="stats" aria-label="Statistik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M10 20V6M15 20V10M20 20V4"/></svg></button>
+</div>
+<div class="ov" id="ov"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"><span id="tm"></span><button id="tu">Rückgängig</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:NaN};
+const f0=n=>Math.round(n).toLocaleString('de-DE');
+const f1=n=>(Math.round(n*10)/10).toLocaleString('de-DE');
+const inp1=n=>String(Math.round(n*10)/10).replace('.',',');
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const dlabel=k=>new Date(k+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
+const tlabel=t=>{const[d,h]=t.split('T');const[y,m,dd]=d.split('-');const[hh,mm]=h.split(':');return dd+'.'+m+'.'+y+', '+(+hh)+':'+mm};
+const IC={x:'<path d="M6 6l12 12M18 6L6 18"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'};
+const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>';
+
+/* ---------- Daten (bleiben auf diesem Gerät) ---------- */
+const KEY='protein-tracker-v1';
+const SEED={gp:180,gk:2500,entries:[
+  {id:'e1',n:'Salamisticks',p:30,k:575,t:'2026-11-27T08:33'},
+  {id:'e2',n:'Harzer',p:30,k:125,t:'2026-11-27T08:33'},
+  {id:'e3',n:'Shake',p:30,k:150,t:'2026-11-27T08:33'}],
+ tpl:[
+  {id:'t1',n:'Shake',p:30,k:150,u:9,c:9},{id:'t2',n:'Shake',p:60,k:300,u:8,c:8},
+  {id:'t3',n:'Harzer',p:30,k:125,u:7,c:7},{id:'t4',n:'Salamisticks',p:30,k:575,u:6,c:6},
+  {id:'t5',n:'Wurstsalat 200g',p:20,k:460,u:5,c:5},{id:'t6',n:'Harzer',p:60,k:250,u:4,c:4},
+  {id:'t7',n:'500g Quark',p:60,k:335,u:3,c:3},{id:'t8',n:'Quark 250g',p:30,k:170,u:2,c:2},
+  {id:'t9',n:'Quark 500g',p:60,k:335,u:1,c:1}]};
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(!S||!Array.isArray(S.entries)||!Array.isArray(S.tpl))S=JSON.parse(JSON.stringify(SEED));
+let today=dkey(new Date()),day=today,q='',F={},vEdit=false,vSort='freq',FOOD=[],persistAsked=false;
+/* KI-Schlüssel: liegt getrennt von den Einträgen, nur auf diesem Gerät, nie im Backup */
+const KIKEY='protein-tracker-ki';
+let kiKey='';try{kiKey=localStorage.getItem(KIKEY)||''}catch(e){}
+
+function save(){S.savedAt=Date.now();let ok=true;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){ok=false}
+  $('#warn').hidden=ok;
+  if(ok&&!persistAsked&&navigator.storage&&navigator.storage.persist){persistAsked=true;navigator.storage.persist().catch(()=>{})}
+  render()}
+function setDay(d){day=d;render()}
+
+/* ---------- Startseite ---------- */
+function totals(k){let p=0,c=0;for(const e of S.entries)if(e.t.slice(0,10)===k){p+=e.p;c+=e.k}return{p,c}}
+function render(){
+  $('#dlbl').textContent=dlabel(day);$('#today').hidden=day===dkey(new Date());
+  const{p,c}=totals(day),fp=Math.min(p/S.gp,1),fk=Math.min(c/S.gk,1),C1=2*Math.PI*100,C2=2*Math.PI*74;
+  $('#sum').innerHTML=`<div class="goal"><b>Ziel</b><span>${f0(S.gp)} g · ${f0(S.gk)} kcal</span><button id="eg">Bearbeiten</button></div>
+  <div class="ringbox"><svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="gr" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0952e"/><stop offset="1" stop-color="#e8483f"/></linearGradient></defs>
+  <circle class="trk" cx="120" cy="120" r="100" stroke-width="20"/>${fp>0?`<circle cx="120" cy="120" r="100" fill="none" stroke="url(#gr)" stroke-width="20" stroke-linecap="round" stroke-dasharray="${fp*C1} ${C1}" transform="rotate(-90 120 120)"/>`:''}
+  <circle class="trk" cx="120" cy="120" r="74" stroke-width="9"/>${fk>0?`<circle cx="120" cy="120" r="74" fill="none" style="stroke:var(--kc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${fk*C2} ${C2}" transform="rotate(-90 120 120)"/>`:''}</svg>
+  <div class="ctr"><div class="pc">${f0(p/S.gp*100)} %</div><div class="big">${f1(p)} g</div><div class="lb">Aufgenommen</div><div class="kc">${f0(c)} kcal</div></div></div>
+  <div class="bars"><div class="bar"><div class="h"><span>Protein ${f1(p)} / ${f0(S.gp)} g</span><span>${p<=S.gp?'noch '+f1(S.gp-p)+' g':f1(p-S.gp)+' g über Ziel'}</span></div><div class="t"><i style="width:${fp*100}%"></i></div></div>
+  <div class="bar k"><div class="h"><span>Kalorien ${f0(c)} / ${f0(S.gk)} kcal</span><span>${c<=S.gk?'noch '+f0(S.gk-c)+' kcal':f0(c-S.gk)+' kcal über Ziel'}</span></div><div class="t"><i style="width:${fk*100}%"></i></div></div></div>`;
+  const ql=q.trim().toLowerCase();
+  let L=ql?S.entries.filter(e=>e.n.toLowerCase().includes(ql)):S.entries.filter(e=>e.t.slice(0,10)===day);
+  L=L.slice().sort((a,b)=>b.t.localeCompare(a.t));
+  $('#lh').textContent=ql?'Suchergebnisse':'Aufgenommenes Protein';
+  $('#list').innerHTML=L.length?L.map(e=>`<button class="item" data-e="${esc(e.id)}"><span class="nm">${esc(e.n)}<small>${esc(tlabel(e.t))}</small></span><span class="val">${f1(e.p)} g<small>${f0(e.k)} kcal</small></span></button>`).join(''):`<div class="empty">${ql?'Nichts gefunden.':'Noch nichts eingetragen – tippe auf „Protein hinzufügen“.'}</div>`;
+}
+
+let toastT;
+function toast(m,undo){$('#tm').textContent=m;const b=$('#tu');b.hidden=!undo;b.onclick=()=>{if(undo)undo();hideT()};$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideT,4500)}
+function hideT(){$('#toast').classList.remove('on')}
+
+const P=$('#panel'),OV=$('#ov');
+function openS(h){delete P.dataset.tab;P.innerHTML=h;OV.classList.add('open');P.scrollTop=0}
+function closeS(){OV.classList.remove('open');P.innerHTML='';delete P.dataset.tab}
+OV.addEventListener('click',e=>{if(e.target===OV||e.target.closest('[data-x]'))closeS()});
+
+function addEntry(n,p,k,t){const e={id:uid(),n:n||'Protein',p,k,t};S.entries.push(e);save();return e}
+function undoAdd(e){return()=>{S.entries=S.entries.filter(x=>x!==e);save()}}
+function afterAdd(e,msg,undo){closeS();if(e.t.slice(0,10)!==day)setDay(e.t.slice(0,10));toast(msg,undo)}
+
+/* ---------- Hinzufügen ---------- */
+const tabs=()=>[['protein','Protein'],['prozent','Prozent'],['anzahl','Anzahl'],['food',kiKey?'KI':'Suche']];
+function openAdd(tab){
+  F={tab:'protein',fd:day,ft:hm(new Date()),fn:'',fv:false,fq:'',ka:'',img:null};
+  openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><button class="rbtn ok" id="okb" disabled aria-label="Sichern">${ic('ok')}</button></div>
+  <div class="seg" id="seg"></div>
+  <div class="card"><div id="calc"></div>
+  <div class="row cm"><input id="fn" placeholder="Name" autocomplete="off" enterkeyhint="done"></div>
+  <div class="row cm dtr"><span>Datum</span><span class="dt"><input type="date" id="fd" value="${esc(F.fd)}" aria-label="Datum"><input type="time" id="ft" value="${esc(F.ft)}" aria-label="Uhrzeit"></span></div>
+  <label class="row cm"><span>Als Vorlage sichern</span><input type="checkbox" class="sw" id="fv"></label></div>
+  <div class="res cm" id="res"></div>
+  <button class="btn cm" id="sb" disabled>Protein sichern</button>
+  <div class="vhead"><span>Vorlagen</span><select id="vs" aria-label="Sortierung"><option value="freq">Häufig benutzt</option><option value="new">Neueste</option><option value="name">Name</option><option value="p">Meiste Protein</option></select><button id="ve">${vEdit?'Fertig':'Bearbeiten'}</button></div>
+  <div class="card list" id="vl"></div>
+  <p class="note">Tippe eine Vorlage, um sie sofort einzutragen. Unter „Bearbeiten“ kannst du Vorlagen ändern oder löschen.</p>`);
+  $('#vs').value=vSort;setTab(tab||'protein');renderV();
+  if(tab==='food'){const f=$(kiKey?'#ka':'#fq');if(f)f.focus()}
+}
+function setTab(t){F.tab=t;P.dataset.tab=t;
+  $('#seg').innerHTML=tabs().map(([k,l])=>`<button data-tab="${k}" aria-pressed="${k===t}">${l}</button>`).join('');
+  const inp=(id,ph,u,kc)=>`<div class="row"><input id="${id}" inputmode="decimal" placeholder="${ph}" value="${esc(F[id]??'')}" autocomplete="off" enterkeyhint="next"><span class="u${kc?' kc':''}">${u}</span></div>`;
+  $('#calc').innerHTML=t==='protein'?inp('fp','Protein','Gramm')+inp('fk','Kalorien','kcal',1)
+   :t==='prozent'?inp('fm','Menge','g')+inp('fpp','Protein pro 100 g','g')+inp('fkp','kcal pro 100 g','kcal',1)
+   :t==='anzahl'?inp('fa','Anzahl','Stück')+inp('fps','Protein pro Stück','g')+inp('fks','kcal pro Stück','kcal',1)
+   :(kiKey?`<div class="row"><textarea id="ka" rows="2" placeholder="Was hast du gegessen? z. B. 250 g Magerquark mit Banane und 2 Harzer" aria-label="Mahlzeit für die KI beschreiben">${esc(F.ka||'')}</textarea></div>
+     <div class="row"><label class="photo">${ic('cam')}<span id="kin">${F.img?'Foto gewählt':'Foto'}</span><input type="file" accept="image/*" id="kif"></label><span class="sp"></span><button class="sbtn" id="kgo">KI suchen lassen</button></div>
+     <div class="kist" id="kst">Die KI kennt deine Vorlagen, sucht passende Produkte und rechnet Protein und kcal für deine Menge aus.</div>
+     <div class="sub">Oder selbst in der Datenbank suchen</div>`
+     :`<div class="kicta"><span><b>KI-Assistent:</b> Essen beschreiben oder fotografieren – die KI sucht die Werte für dich.</span><button id="kset">Einrichten</button></div>`)
+     +`<div class="row"><input id="fq" type="search" enterkeyhint="search" placeholder="z. B. Magerquark, Harzer" value="${esc(F.fq)}" autocomplete="off" aria-label="Lebensmittel suchen"><button class="sbtn" id="fgo">Suchen</button></div>
+     <div class="kist" id="fst">${FOOD.length?'Werte pro 100 g – antippen und nur noch die Menge eingeben.':'Sucht echte Nährwerte pro 100 g in Open Food Facts.'}</div>
+     <div id="fres">${foodHTML()}</div>`;
+  $('#fn').value=F.fn||'';upd()}
+function calc(){const t=F.tab;let p=NaN,k=NaN;
+  if(t==='protein'){p=num(F.fp);k=num(F.fk)}
+  else if(t==='prozent'){const m=num(F.fm);p=m*num(F.fpp)/100;k=m*num(F.fkp)/100}
+  else if(t==='anzahl'){const a=num(F.fa);p=a*num(F.fps);k=a*num(F.fks)}
+  return{p:isNaN(p)?0:p,k:isNaN(k)?0:k}}
+function upd(){const{p,k}=calc(),ok=F.tab!=='food'&&(p>0||k>0);$('#sb').disabled=!ok;$('#okb').disabled=!ok;
+  $('#res').innerHTML=(F.tab==='prozent'||F.tab==='anzahl')&&(p||k)?`= <b>${f1(p)} g Protein</b> · <em>${f0(k)} kcal</em>`:''}
+function saveAdd(){const{p,k}=calc();if(F.tab==='food'||!(p>0||k>0))return;
+  const n=(F.fn||'').trim()||'Protein',t=(F.fd||day)+'T'+(F.ft||'12:00');
+  const e=addEntry(n,Math.round(p*10)/10,Math.round(k),t);
+  if(F.fv){const x=S.tpl.find(v=>v.n===e.n&&v.p===e.p&&v.k===e.k);if(x)x.u++;else S.tpl.push({id:uid(),n:e.n,p:e.p,k:e.k,u:1,c:Date.now()});save()}
+  afterAdd(e,e.n+' eingetragen',undoAdd(e))}
+function renderV(){const V=S.tpl.slice().sort(vSort==='name'?(a,b)=>a.n.localeCompare(b.n,'de'):vSort==='new'?(a,b)=>b.c-a.c:vSort==='p'?(a,b)=>b.p-a.p:(a,b)=>b.u-a.u);
+  $('#vl').innerHTML=V.length?V.map(v=>`<button class="item" data-v="${esc(v.id)}"><span class="nm">${esc(v.n)}${vEdit?'<small>Tippen zum Bearbeiten</small>':''}</span><span class="val">${f1(v.p)} g<small>${f0(v.k)} kcal</small></span></button>`).join(''):'<div class="empty">Noch keine Vorlagen.</div>'}
+
+/* ---------- Lebensmittel-Suche (Open Food Facts) ---------- */
+const pickStr=v=>typeof v==='string'?v:(v&&typeof v==='object'?(v.de||v.main||Object.values(v).find(s=>typeof s==='string')||''):'');
+const SRC=[
+  s=>'https://de.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(s)+'&search_simple=1&action=process&json=1&page_size=30&sort_by=unique_scans_n&fields=code,product_name,product_name_de,brands,quantity,nutriments',
+  s=>'https://search.openfoodfacts.org/search?q='+encodeURIComponent(s)+'&langs=de&page_size=30&fields=code,product_name,product_name_de,brands,quantity,nutriments'];
+function parseFood(j){const list=(j&&(j.products||j.hits))||[];
+  return list.map(x=>{const n=x.nutriments||{};let k=num(n['energy-kcal_100g']);
+    if(isNaN(k)){const kj=num(n['energy-kj_100g']??n.energy_100g);if(!isNaN(kj))k=kj/4.184}
+    const b=Array.isArray(x.brands)?x.brands[0]:String(x.brands||'').split(',')[0];
+    return{n:(pickStr(x.product_name_de)||pickStr(x.product_name)).trim().slice(0,80),b:String(b||'').trim().slice(0,40),qy:String(x.quantity||'').trim().slice(0,30),p:num(n.proteins_100g),k}})
+   .filter(x=>x.n&&!isNaN(x.p)).slice(0,20)}
+function foodHTML(){return FOOD.map((x,i)=>`<button class="item" data-f="${i}"><span class="nm">${esc(x.n)}<small>${esc([x.b,x.qy].filter(Boolean).join(' · '))}</small></span><span class="val">${f1(x.p)} g<small>${isNaN(x.k)?'– kcal':f0(x.k)+' kcal'}</small></span></button>`).join('')}
+const OFFERR={rate:'Zu viele Suchen auf einmal – bitte eine Minute warten.',offline:'Keine Internetverbindung – die Suche braucht Internet.',down:'Die Lebensmittel-Datenbank antwortet gerade nicht. Versuch es gleich nochmal.'};
+async function offSearch(s){let last='down';
+  for(const mk of SRC){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
+    try{const r=await fetch(mk(s),{signal:ctl.signal});
+      if(r.status===429){last='rate';break}
+      if(!r.ok)throw new Error(r.status);return parseFood(await r.json())}
+    catch(e){last=navigator.onLine===false?'offline':'down'}
+    finally{clearTimeout(tm)}}
+  throw new Error(last)}
+let searching=false;
+async function searchFood(){const s=(F.fq||'').trim();if(!s||searching)return;
+  searching=true;$('#fst').textContent='Suche …';$('#fgo').disabled=true;$('#fq').blur();
+  let res=null,err='';try{res=await offSearch(s)}catch(e){err=OFFERR[e.message]||OFFERR.down}
+  searching=false;
+  if(!$('#fres')||F.tab!=='food')return;
+  $('#fgo').disabled=false;
+  if(res){FOOD=res;$('#fres').innerHTML=foodHTML();$('#fst').textContent=res.length?'Werte pro 100 g – antippen und nur noch die Menge eingeben.':'Nichts gefunden. Probier ein anderes Wort, z. B. nur „Quark“.'}
+  else $('#fst').textContent=err}
+function grams(qy){const s=String(qy||'').toLowerCase().replace(',','.');
+  let m=s.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(g|ml)\b/);if(m)return String(Math.round(m[1]*m[2]));
+  m=s.match(/(\d+(?:\.\d+)?)\s*(kg|l|g|ml)\b/);if(!m)return'';
+  const v=+m[1]*(m[2]==='kg'||m[2]==='l'?1000:1);return v>0&&v<=5000?String(Math.round(v)):''}
+function pickFood(i){const x=FOOD[i];if(!x)return;
+  F.fn=x.n;F.fpp=inp1(x.p);F.fkp=isNaN(x.k)?'':String(Math.round(x.k));F.fm=grams(x.qy);
+  setTab('prozent');const m=$('#fm');if(m){m.focus();m.select&&m.select()}
+  $('#res').innerHTML=F.fm?$('#res').innerHTML:'Gib jetzt ein, wie viel du gegessen hast.'}
+
+/* ---------- KI-Assistent (eigener Claude-Schlüssel, läuft direkt vom Handy) ---------- */
+const KI_MODEL='claude-haiku-5-5';
+const kiHeaders=k=>({'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
+async function kiCall(body,signal){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:kiHeaders(kiKey),body:JSON.stringify(body),signal});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));e.status=r.status;e.type=j&&j.error&&j.error.type;throw e}
+  return j||{}}
+const KI_TOOLS=[
+  {name:'lebensmittel_suchen',description:'Sucht Lebensmittel und Markenprodukte in der Datenbank Open Food Facts (Produkte aus Deutschland). Liefert bis zu 8 Treffer mit Protein und kcal pro 100 g sowie der Packungsgröße.',
+   input_schema:{type:'object',properties:{suchbegriff:{type:'string',description:'Produktname, gern mit Marke, z. B. "Harzer Käse" oder "Ehrmann High Protein Pudding"'}},required:['suchbegriff']}},
+  {name:'ergebnis',description:'Gibt das Endergebnis für alles zusammen zurück. Immer ganz am Schluss aufrufen.',
+   input_schema:{type:'object',properties:{name:{type:'string',description:'kurzer deutscher Name für den Eintrag, höchstens 40 Zeichen'},protein_g:{type:'number',description:'Protein insgesamt in Gramm'},kcal:{type:'number',description:'Kalorien insgesamt'},details:{type:'string',description:'ein kurzer Satz: angenommene Mengen und woher die Werte stammen'}},required:['name','protein_g','kcal','details']}}];
+function kiSystem(){const seen=new Set(),own=[];
+  for(const v of S.tpl.slice().sort((a,b)=>b.u-a.u)){const t=v.n+': '+v.p+' g Protein, '+v.k+' kcal';if(!seen.has(t)){seen.add(t);own.push('- '+t)}if(own.length>=25)break}
+  return 'Du bist der KI-Assistent einer Protein-Tracker-App. Ermittle für alles, was der Nutzer gegessen hat, die Summe aus Protein (g) und Kalorien (kcal). '+
+   'Bei Markenprodukten und abgepackten Lebensmitteln suche mit lebensmittel_suchen nach echten Werten pro 100 g und rechne auf die gegessene Menge um. '+
+   'Bei einfachen Lebensmitteln (z. B. Ei, Hähnchenbrust, Reis, Banane) darfst du übliche Durchschnittswerte nehmen. '+
+   'Fehlt eine Menge, nimm eine übliche Portion oder die Packungsgröße an. Höchstens 3 Suchen. Ruf zum Schluss immer das Werkzeug ergebnis auf; Mengenannahmen gehören in details.'+
+   (own.length?'\n\nGespeicherte Vorlagen des Nutzers – das sind SEINE Produkte und Portionen. Wenn etwas dazu passt, nimm diese Werte (oder ein Vielfaches davon) statt zu suchen:\n'+own.join('\n'):'')}
+function shrinkImg(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const sc=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.naturalWidth*sc));c.height=Math.max(1,Math.round(img.naturalHeight*sc));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.82).split(',')[1])};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Foto konnte nicht gelesen werden – nimm ein anderes.'))};img.src=url})}
+function kiErr(e){const s=e.status,m=String(e.message||'');
+  if(e.name==='AbortError')return'Das hat zu lange gedauert – versuch es nochmal.';
+  if(s===401)return'Der KI-Schlüssel wird nicht akzeptiert – prüfe ihn in den Einstellungen.';
+  if(s===429)return'Zu viele Anfragen – warte kurz und versuch es nochmal.';
+  if(s===529||s===503||e.type==='overloaded_error')return'Die KI ist gerade überlastet – gleich nochmal versuchen.';
+  if(s===400&&/credit|balance/i.test(m))return'Dein Claude-Guthaben ist aufgebraucht – in der Claude Console aufladen.';
+  if(s)return'Das hat nicht geklappt: '+m.slice(0,160);
+  if(m==='noresult')return'Die KI hat kein Ergebnis geliefert – beschreib es etwas genauer.';
+  if(m.startsWith('Foto'))return m;
+  return navigator.onLine===false?'Keine Internetverbindung – die KI braucht Internet.':'Keine Verbindung zur KI – versuch es gleich nochmal.'}
+let kiBusy=false;
+const kiStatus=t=>{const s=$('#kst');if(s)s.textContent=t};
+async function runKI(){const txt=(F.ka||'').trim(),run=F;
+  if(kiBusy)return;if(!txt&&!F.img){kiStatus('Beschreib dein Essen oder füge ein Foto hinzu.');return}
+  kiBusy=true;$('#kgo').disabled=true;$('#ka').blur();kiStatus('KI denkt nach …');
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
+  let out=null,err=null;
+  try{const content=[];
+    if(run.img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await shrinkImg(run.img)}});
+    content.push({type:'text',text:txt?'Das habe ich gegessen: '+txt:'Das habe ich gegessen (siehe Foto). Schätze Portion und Werte.'});
+    const msgs=[{role:'user',content}];
+    for(let step=0;step<6&&!out;step++){
+      const res=await kiCall({model:KI_MODEL,max_tokens:1024,system:kiSystem(),tools:KI_TOOLS,messages:msgs},ctl.signal);
+      const blocks=res.content||[],uses=blocks.filter(b=>b.type==='tool_use'),fin=uses.find(u=>u.name==='ergebnis');
+      if(fin){out=fin.input;break}
+      if(!uses.length){const t=blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n'),m=t.match(/\{[\s\S]*\}/);
+        if(m){try{out=JSON.parse(m[0])}catch(x){}}break}
+      msgs.push({role:'assistant',content:blocks});
+      const results=[];
+      for(const u of uses){
+        if(u.name!=='lebensmittel_suchen'){results.push({type:'tool_result',tool_use_id:u.id,content:'Unbekanntes Werkzeug',is_error:true});continue}
+        const sb=String((u.input&&u.input.suchbegriff)||'').slice(0,80);if(F===run)kiStatus('Sucht „'+sb+'“ in der Datenbank …');
+        let r;try{r=JSON.stringify((await offSearch(sb)).slice(0,8).map(x=>({name:x.n,marke:x.b||undefined,packung:x.qy||undefined,protein_100g:x.p,kcal_100g:isNaN(x.k)?null:Math.round(x.k)})))}
+        catch(x){r='{"fehler":"Datenbank gerade nicht erreichbar – nimm übliche Durchschnittswerte."}'}
+        results.push({type:'tool_result',tool_use_id:u.id,content:r})}
+      msgs.push({role:'user',content:results});if(F===run)kiStatus('Rechnet …')}
+    if(!out||isNaN(num(out.protein_g??out.protein)))throw new Error('noresult')}
+  catch(e){err=e}
+  finally{kiBusy=false;clearTimeout(tm)}
+  if(F!==run||!$('#calc'))return;
+  if(err){if(F.tab==='food'){kiStatus(kiErr(err));$('#kgo').disabled=false}else toast(kiErr(err));return}
+  const p=num(out.protein_g??out.protein),k=num(out.kcal??out.kalorien);
+  F.fp=inp1(p);F.fk=isNaN(k)?'':String(Math.round(k));F.fn=String(out.name||txt||'KI-Eintrag').trim().slice(0,40);
+  setTab('protein');$('#res').textContent='KI: '+(String(out.details||'').slice(0,220)||'Werte geschätzt')+' – prüfen und sichern.'}
+async function saveKey(){const v=($('#kk').value||'').trim(),m=$('#kmsg');
+  if(v.length<20){m.textContent='Bitte den ganzen Schlüssel aus der Claude Console einfügen (er beginnt meist mit „sk-ant-“).';return}
+  m.textContent='Prüfe den Schlüssel …';$('#ks').disabled=true;
+  let ok=null,msg='';
+  try{const r=await fetch('https://api.anthropic.com/v1/models?limit=1',{headers:kiHeaders(v)});
+    if(r.ok)ok=true;else{if(r.status===401)ok=false;try{const j=await r.json();msg=(j&&j.error&&j.error.message)||''}catch(x){}}}
+  catch(x){}
+  if(!$('#kmsg'))return;
+  $('#ks').disabled=false;
+  if(ok===false){m.textContent='Der Schlüssel wird nicht akzeptiert. Bitte nochmal aus der Console kopieren.';return}
+  kiKey=v;try{localStorage.setItem(KIKEY,v)}catch(x){}
+  $('#kk').value='';$('#kk').placeholder='Gespeichert (…'+v.slice(-4)+')';
+  m.textContent=ok?'Schlüssel funktioniert. Der KI-Assistent ist aktiv: Protein hinzufügen → KI.':'Gespeichert. Prüfen ging gerade nicht'+(msg?' ('+msg.slice(0,120)+')':'')+' – probier die KI einfach aus.'}
+
+/* ---------- Bearbeiten ---------- */
+let E=null;
+function openEdit(kind,o){E={kind,o};const isE=kind==='entry';const[d,h]=isE?o.t.split('T'):['',''];
+  openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><b>${isE?'Eintrag':'Vorlage'} bearbeiten</b><span class="ph"></span></div>
+  <div class="card"><div class="row"><input id="ep" inputmode="decimal" value="${esc(inp1(o.p))}" placeholder="Protein"><span class="u">Gramm</span></div>
+  <div class="row"><input id="ek" inputmode="decimal" value="${esc(o.k)}" placeholder="Kalorien"><span class="u kc">kcal</span></div>
+  <div class="row"><input id="en" value="${esc(o.n)}" placeholder="Name"></div>
+  ${isE?`<div class="row dtr"><span>Datum</span><span class="dt"><input type="date" id="edd" value="${esc(d)}" aria-label="Datum"><input type="time" id="edt" value="${esc(h)}" aria-label="Uhrzeit"></span></div>`:''}</div>
+  <button class="btn" id="es">Sichern</button>${isE?'<button class="btn sec" id="ea">Nochmal eintragen (jetzt)</button>':''}<button class="btn del" id="ed">${isE?'Eintrag':'Vorlage'} löschen</button>`)}
+function saveEdit(){const o=E.o,p=num($('#ep').value),k=num($('#ek').value);if(!(p>=0))return;
+  o.p=Math.round(p*10)/10;o.k=isNaN(k)?0:Math.round(k);o.n=$('#en').value.trim()||o.n;
+  if(E.kind==='entry'){const d=$('#edd').value,h=$('#edt').value;if(d&&h)o.t=d+'T'+h}
+  const kind=E.kind;closeS();save();if(kind==='tpl')openAdd()}
+function delEdit(b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Wirklich löschen?';return}
+  const{kind,o}=E,arr=kind==='entry'?'entries':'tpl',i=S[arr].indexOf(o);if(i<0)return;S[arr].splice(i,1);closeS();save();
+  toast(o.n+' gelöscht',()=>{S[arr].splice(i,0,o);save()});if(kind==='tpl')openAdd()}
+
+/* ---------- Einstellungen & Backup ---------- */
+function openSettings(){openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><b>Einstellungen</b><span class="ph"></span></div>
+  <h3>Tagesziele</h3>
+  <div class="card"><div class="row"><span>Protein</span><input id="gp" class="r" inputmode="decimal" value="${S.gp}"><span class="u">g</span></div>
+  <div class="row"><span>Kalorien</span><input id="gk" class="r" inputmode="decimal" value="${S.gk}"><span class="u kc">kcal</span></div></div>
+  <button class="btn" id="gs">Ziele sichern</button>
+  <h3>KI-Assistent</h3>
+  <div class="card"><div class="row"><input id="kk" type="password" placeholder="${kiKey?'Gespeichert (…'+esc(kiKey.slice(-4))+')':'Claude-API-Schlüssel einfügen'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Claude-API-Schlüssel"></div></div>
+  <button class="btn sec" id="ks">${kiKey?'Neuen Schlüssel speichern':'Schlüssel speichern'}</button>${kiKey?'<button class="btn del" id="kx">Schlüssel entfernen</button>':''}
+  <p class="note" id="kmsg">Den Schlüssel erstellst du in der Claude Console: <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com/settings/keys</a>. Eine KI-Suche kostet meist weniger als 0,1 Cent. Der Schlüssel bleibt nur auf diesem Gerät und kommt nicht ins Backup.</p>
+  <h3>Datensicherung</h3>
+  <p class="note">Deine Einträge liegen nur auf diesem Gerät. Exportiere ab und zu ein Backup (z. B. in „Dateien“) – damit kannst du auch alles auf ein anderes Gerät übertragen.</p>
+  <button class="btn sec" id="bx">Backup exportieren</button>
+  <label class="btn sec">Backup-Datei importieren<input type="file" id="bi" accept=".json,application/json"></label>
+  <details class="paste" id="pd"><summary>Backup als Text einfügen</summary><textarea id="bt" placeholder="Backup-Text hier einfügen"></textarea><button class="btn sec" id="bimp">Text importieren</button></details>
+  <p class="note">Lebensmitteldaten: Open Food Facts (openfoodfacts.org), Lizenz ODbL. Werte können je nach Produkt abweichen.</p>`)}
+async function exportData(){const txt=JSON.stringify(S),name='protein-backup-'+dkey(new Date())+'.json';
+  try{const file=new File([txt],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Protein-Backup'});return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Backup gespeichert');return}catch(e){}
+  try{await navigator.clipboard.writeText(txt);toast('Backup in die Zwischenablage kopiert');return}catch(e){}
+  $('#pd').open=true;const ta=$('#bt');ta.value=txt;ta.select();toast('Backup-Text markiert – jetzt kopieren')}
+function importData(txt){let d;try{d=JSON.parse(txt)}catch(e){}
+  if(!d||!Array.isArray(d.entries)||!Array.isArray(d.tpl)){toast('Das ist kein gültiges Backup.');return}
+  const okT=x=>x&&typeof x.n==='string'&&isFinite(x.p)&&isFinite(x.k);
+  const old=S;
+  S={gp:num(d.gp)>0?Math.round(num(d.gp)):old.gp,gk:num(d.gk)>0?Math.round(num(d.gk)):old.gk,
+    entries:d.entries.filter(x=>okT(x)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.t)).map(x=>({id:String(x.id||uid()),n:x.n.slice(0,80),p:+x.p,k:+x.k,t:x.t})),
+    tpl:d.tpl.filter(okT).map(x=>({id:String(x.id||uid()),n:x.n.slice(0,80),p:+x.p,k:+x.k,u:+x.u||0,c:+x.c||0}))};
+  closeS();save();toast('Backup geladen: '+S.entries.length+' Einträge',()=>{S=old;save()})}
+
+/* ---------- Statistik ---------- */
+function openStats(){const rows=[];let sp=0,sk=0,n=0;
+  for(let i=6;i>=0;i--){const d=new Date(day+'T12:00');d.setDate(d.getDate()-i);const k=dkey(d),{p,c}=totals(k);if(p||c){sp+=p;sk+=c;n++}
+    rows.push(`<div class="d">${d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric'})}</div><div class="t"><i style="width:${Math.min(p/S.gp,1)*100}%"></i></div><div class="v">${f0(p)} g · <small>${f0(c)} kcal</small></div>`)}
+  openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><b>Letzte 7 Tage</b><span class="ph"></span></div>
+  <div class="card"><div class="st">${rows.join('')}</div></div>
+  <p class="note">${n?`Ø an ${n} Tag${n>1?'en':''} mit Einträgen: ${f0(sp/n)} g Protein · ${f0(sk/n)} kcal. Balken = Anteil vom Proteinziel (${f0(S.gp)} g).`:'In diesen 7 Tagen gibt es noch keine Einträge.'}</p>`)}
+
+/* ---------- Ereignisse ---------- */
+P.addEventListener('input',e=>{const t=e.target;if(!t.id||t.id==='bi'||t.id==='bt'||t.id==='kk'||t.id==='kif')return;
+  if(t.id==='fv')F.fv=t.checked;else F[t.id]=t.value;
+  if($('#sb'))upd()});
+P.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='vs'){vSort=t.value;renderV()}
+  else if(t.id==='kif'){F.img=(t.files&&t.files[0])||null;const s=$('#kin');if(s)s.textContent=F.img?'Foto gewählt':'Foto'}
+  else if(t.id==='bi'&&t.files&&t.files[0]){t.files[0].text().then(importData).catch(()=>toast('Datei konnte nicht gelesen werden.'))}});
+P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();searchFood()}});
+P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.tab)setTab(t.dataset.tab);
+  else if(t.id==='sb'||t.id==='okb')saveAdd();
+  else if(t.id==='fgo')searchFood();
+  else if(t.id==='kgo')runKI();
+  else if(t.id==='kset')openSettings();
+  else if(t.id==='ks')saveKey();
+  else if(t.id==='kx'){kiKey='';try{localStorage.removeItem(KIKEY)}catch(x){}openSettings();toast('KI-Schlüssel entfernt')}
+  else if(t.dataset.f)pickFood(+t.dataset.f);
+  else if(t.id==='ve'){vEdit=!vEdit;t.textContent=vEdit?'Fertig':'Bearbeiten';renderV()}
+  else if(t.dataset.v){const v=S.tpl.find(x=>x.id===t.dataset.v);if(!v)return;
+    if(vEdit)openEdit('tpl',v);
+    else{v.u++;const e=addEntry(v.n,v.p,v.k,(F.fd||day)+'T'+(F.ft||hm(new Date())));afterAdd(e,v.n+' eingetragen',()=>{v.u--;undoAdd(e)()})}}
+  else if(t.id==='es')saveEdit();
+  else if(t.id==='ea'){const o=E.o,n=new Date(),e=addEntry(o.n,o.p,o.k,dkey(n)+'T'+hm(n));afterAdd(e,o.n+' nochmal eingetragen',undoAdd(e))}
+  else if(t.id==='ed')delEdit(t);
+  else if(t.id==='gs'){const a=num($('#gp').value),b=num($('#gk').value);if(a>0)S.gp=Math.round(a);if(b>0)S.gk=Math.round(b);closeS();save();toast('Ziele gespeichert')}
+  else if(t.id==='bx')exportData();
+  else if(t.id==='bimp')importData($('#bt').value)});
+
+$('#add').onclick=()=>openAdd();
+$('#food').onclick=()=>openAdd('food');
+$('#stats').onclick=openStats;$('#set').onclick=openSettings;
+$('#prev').onclick=()=>{const d=new Date(day+'T12:00');d.setDate(d.getDate()-1);setDay(dkey(d))};
+$('#next').onclick=()=>{const d=new Date(day+'T12:00');d.setDate(d.getDate()+1);setDay(dkey(d))};
+$('#today').onclick=$('#dlbl').onclick=()=>setDay(dkey(new Date()));
+$('#q').addEventListener('input',e=>{q=e.target.value;render()});
+$('#sum').addEventListener('click',e=>{if(e.target.id==='eg')openSettings()});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;const o=S.entries.find(x=>x.id===b.dataset.e);if(o)openEdit('entry',o)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeS()});
+/* Wenn die App über Nacht offen bleibt: morgens automatisch auf den neuen Tag springen */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;
+  const t=dkey(new Date());if(t!==today){if(day===today)day=t;today=t;render()}});
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
