@@ -56,6 +56,15 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .nm{flex:1;font-size:18px;overflow-wrap:anywhere}.nm small,.val small{display:block;color:var(--mute);font-size:14px}
 .val{text-align:right;font-size:20px;font-weight:600;white-space:nowrap}.val small{color:var(--kc);font-weight:500}
 .empty{color:var(--mute);padding:22px 0;text-align:center}
+.card.swl{padding:0;overflow:hidden}.swl .empty{padding:22px 20px}
+.sw-row{position:relative;overflow:hidden;transition:height .22s ease,opacity .22s ease}
+.sw-row.gone{height:0!important;opacity:0}
+.sw-row:not(:last-child)::after{content:"";position:absolute;left:20px;right:0;bottom:0;height:1px;background:var(--line);z-index:2;pointer-events:none}
+.sw-del{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;display:grid;place-items:center;visibility:hidden}
+.sw-row.on .sw-del{visibility:visible}
+.sw-del svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sw-fg.item{position:relative;z-index:1;background:var(--card);padding:14px 20px;border-bottom:0;transition:transform .25s ease;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (prefers-reduced-motion:reduce){.sw-fg.item,.sw-row{transition:none}}
 .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:14px;align-items:center;background:linear-gradient(transparent,var(--bg) 40%)}
 .add{background:var(--or);color:#fff;font-weight:600;border-radius:99px;padding:14px 30px;min-height:52px;box-shadow:0 4px 14px #f0952e55;white-space:nowrap}
 .note{color:var(--mute);font-size:13px;margin:6px 6px}
@@ -125,7 +134,7 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
   <input class="search" id="q" type="search" placeholder="Suchen" autocomplete="off" aria-label="Einträge suchen">
   <section class="card" id="sum"></section>
   <h2 id="lh">Aufgenommenes Protein</h2>
-  <section class="card list" id="list"></section>
+  <section class="card swl" id="list"></section>
 </div>
 <div class="dock">
   <button class="rbtn" id="food" aria-label="Lebensmittel suchen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18M19 3c-2 1.5-3 4.5-3 8h3v10"/></svg></button>
@@ -151,6 +160,7 @@ const dlabel=k=>new Date(k+'T12:00').toLocaleDateString('de-DE',{day:'numeric',m
 const tlabel=t=>{const[d,h]=t.split('T');const[y,m,dd]=d.split('-');const[hh,mm]=h.split(':');return dd+'.'+m+'.'+y+', '+(+hh)+':'+mm};
 const IC={x:'<path d="M6 6l12 12M18 6L6 18"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'};
 const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>';
+const TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>';
 
 /* ---------- Daten (bleiben auf diesem Gerät) ---------- */
 const KEY='protein-tracker-v1';
@@ -171,6 +181,7 @@ if(!S||!Array.isArray(S.entries)||!Array.isArray(S.tpl))S=JSON.parse(JSON.string
 if(!S.fix1){const fx=o=>{if(o&&o.n==='Shake'){if(o.p===30&&o.k===150)o.k=105;else if(o.p===60&&o.k===300)o.k=210}};
   S.tpl.forEach(fx);S.entries.forEach(fx);S.fix1=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let today=dkey(new Date()),day=today,q='',F={},vEdit=false,vSort='freq',FOOD=[],persistAsked=false;
+let swOpen=null,drag=null,swJust=false;
 /* KI-Schlüssel: liegt getrennt von den Einträgen, nur auf diesem Gerät, nie im Backup */
 const KIKEY='protein-tracker-ki';
 let kiKey='';try{kiKey=localStorage.getItem(KIKEY)||''}catch(e){}
@@ -198,7 +209,8 @@ function render(){
   let L=ql?S.entries.filter(e=>e.n.toLowerCase().includes(ql)):S.entries.filter(e=>e.t.slice(0,10)===day);
   L=L.slice().sort((a,b)=>b.t.localeCompare(a.t));
   $('#lh').textContent=ql?'Suchergebnisse':'Aufgenommenes Protein';
-  $('#list').innerHTML=L.length?L.map(e=>`<button class="item" data-e="${esc(e.id)}"><span class="nm">${esc(e.n)}<small>${esc(tlabel(e.t))}</small></span><span class="val">${f1(e.p)} g<small>${f0(e.k)} kcal</small></span></button>`).join(''):`<div class="empty">${ql?'Nichts gefunden.':'Noch nichts eingetragen – tippe auf „Protein hinzufügen“.'}</div>`;
+  swOpen=null;drag=null;
+  $('#list').innerHTML=L.length?L.map(e=>`<div class="sw-row" data-e="${esc(e.id)}"><button class="sw-del" tabindex="-1" aria-label="${esc(e.n)} löschen">${TRASH}</button><button class="item sw-fg"><span class="nm">${esc(e.n)}<small>${esc(tlabel(e.t))}</small></span><span class="val">${f1(e.p)} g<small>${f0(e.k)} kcal</small></span></button></div>`).join(''):`<div class="empty">${ql?'Nichts gefunden.':'Noch nichts eingetragen – tippe auf „Protein hinzufügen“.'}</div>`;
 }
 
 let toastT;
@@ -479,7 +491,40 @@ $('#next').onclick=()=>{const d=new Date(day+'T12:00');d.setDate(d.getDate()+1);
 $('#today').onclick=$('#dlbl').onclick=()=>setDay(dkey(new Date()));
 $('#q').addEventListener('input',e=>{q=e.target.value;render()});
 $('#sum').addEventListener('click',e=>{if(e.target.id==='eg')openSettings()});
-$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;const o=S.entries.find(x=>x.id===b.dataset.e);if(o)openEdit('entry',o)});
+/* Nach links wischen: Mülleimer erscheint, antippen löscht (mit Rückgängig) */
+const LIST=$('#list'),DEL_W=84;
+function swSet(row,x,anim){const fg=row.querySelector('.sw-fg');if(!fg)return;
+  fg.style.transition=anim?'':'none';fg.style.transform=x?'translateX('+x+'px)':'';
+  if(x<0)row.classList.add('on');else if(anim)setTimeout(()=>{if(!fg.style.transform)row.classList.remove('on')},260);else row.classList.remove('on')}
+function swClose(){if(swOpen){const r=swOpen;swOpen=null;swSet(r,0,true)}}
+LIST.addEventListener('pointerdown',e=>{const fg=e.target.closest('.sw-fg');if(!fg||(e.pointerType==='mouse'&&e.button!==0))return;
+  const row=fg.parentElement;if(swOpen&&swOpen!==row)swClose();
+  drag={row,fg,id:e.pointerId,x0:e.clientX,y0:e.clientY,base:swOpen===row?-DEL_W:0,dir:'',x:0}});
+LIST.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+  if(!drag.dir){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+    drag.dir=Math.abs(dx)>Math.abs(dy)?'h':'v';
+    if(drag.dir==='h'){try{drag.fg.setPointerCapture(e.pointerId)}catch(x){}drag.row.classList.add('on');drag.fg.style.transition='none'}}
+  if(drag.dir!=='h')return;
+  let x=Math.min(0,drag.base+dx);if(x<-DEL_W)x=-DEL_W+(x+DEL_W)*0.3;
+  drag.x=x;drag.fg.style.transform='translateX('+x+'px)'});
+LIST.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.dir!=='h')return;
+  swJust=true;setTimeout(()=>{swJust=false},350);
+  const open=d.x<-DEL_W/2;swSet(d.row,open?-DEL_W:0,true);swOpen=open?d.row:null});
+LIST.addEventListener('pointercancel',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+  if(d.dir==='h'){swSet(d.row,d.base,true);swOpen=d.base?d.row:null}});
+document.addEventListener('pointerdown',e=>{if(swOpen&&!swOpen.contains(e.target))swClose()},true);
+window.addEventListener('scroll',()=>{if(swOpen&&!drag)swClose()},{passive:true});
+function delEntry(row){const o=S.entries.find(x=>x.id===row.dataset.e);if(!o)return;swOpen=null;
+  const done=()=>{const i=S.entries.indexOf(o);if(i<0)return;S.entries.splice(i,1);save();toast(o.n+' gelöscht',()=>{S.entries.splice(Math.min(i,S.entries.length),0,o);save()})};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+  row.style.height=row.offsetHeight+'px';void row.offsetHeight;row.classList.add('gone');setTimeout(done,230)}
+LIST.addEventListener('click',e=>{
+  const del=e.target.closest('.sw-del');if(del){delEntry(del.closest('.sw-row'));return}
+  const row=e.target.closest('.sw-row');if(!row)return;
+  if(swJust)return;
+  if(swOpen){swClose();return}
+  const o=S.entries.find(x=>x.id===row.dataset.e);if(o)openEdit('entry',o)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeS()});
 /* Wenn die App über Nacht offen bleibt: morgens automatisch auf den neuen Tag springen */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;
