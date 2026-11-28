@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Protein Tracker</title>
 <meta name="description" content="Protein und Kalorien zählen – mit Vorlagen, Lebensmittel-Suche und Tageszielen.">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#040506" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#040506" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Protein">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180-v2.png">
+<link rel="icon" type="image/png" href="icon-192-v2.png">
 <style>
 /* Klassisch (wie bisher) */
 :root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#111;--mute:#8a8a8f;--line:#e5e5ea;--fill:#e6e6eb;--dis:#bdbdc2;--or:#f0952e;--red:#e8483f;--kc:#2f7de1;--tbg:#1c1c1e;--tink:#fff;
@@ -164,6 +164,7 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 @keyframes au3{0%{transform:translate(-20vw,20vh) scale(1)}100%{transform:translate(20vw,-25vh) scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.aurora i:nth-child(n){animation:none}}
 :root[data-skin=fit] .search{background:var(--card)}
+@media (display-mode:standalone){:root[data-mode=light]:not([data-skin=fit]) body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:rgba(0,0,0,.55);z-index:20;pointer-events:none}}
 /* Design-Auswahl in den Einstellungen */
 .skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 4px}
 .skin{display:grid;justify-items:center;gap:7px;padding:12px 4px 10px;border-radius:18px;background:var(--card);border:1px solid var(--gb);font-size:13px;font-weight:600;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
@@ -174,7 +175,7 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .s-pastel{background:linear-gradient(135deg,#ffc8a2,#c4b5fd 55%,#a7f3d0)}
 .s-classic{background:conic-gradient(#f0952e,#e8483f);box-shadow:inset 0 0 0 8px #f2f2f7}
 </style>
-<script>(function(){var r=document.documentElement,s='fit';try{s=localStorage.getItem('protein-tracker-skin')||'fit'}catch(e){}r.setAttribute('data-skin',s);var t=r.getAttribute('data-theme');r.setAttribute('data-mode',t==='dark'||t==='light'?t:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))})()</script>
+<script>(function(){var r=document.documentElement,s='fit';try{s=localStorage.getItem('protein-tracker-skin2')||'fit'}catch(e){}r.setAttribute('data-skin',s);var t=r.getAttribute('data-theme');r.setAttribute('data-mode',t==='dark'||t==='light'?t:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))})()</script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -262,7 +263,7 @@ const SKINS=[['fit','Fitness'],['glass','Glas'],['pastel','Pastell'],['classic',
 let skin=SKINS.some(x=>x[0]===RT.dataset.skin)?RT.dataset.skin:'fit';
 function updMeta(){const c=getComputedStyle(RT).getPropertyValue('--bg').trim();if(c)document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',c))}
 function setMode(){const t=RT.dataset.theme;RT.dataset.mode=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');updMeta()}
-function setSkin(k){skin=k;RT.dataset.skin=k;try{localStorage.setItem('protein-tracker-skin',k)}catch(e){}updMeta()}
+function setSkin(k){skin=k;RT.dataset.skin=k;try{localStorage.setItem('protein-tracker-skin2',k)}catch(e){}updMeta()}
 RT.dataset.skin=skin;setMode();
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setMode)}catch(e){}
 new MutationObserver(setMode).observe(RT,{attributes:true,attributeFilter:['data-theme']});

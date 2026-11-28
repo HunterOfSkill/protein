@@ -1,7 +1,7 @@
 // Protein Tracker – Offline-Modus: lädt immer die neueste Version,
 // ohne Internet startet die App aus dem Zwischenspeicher.
-const CACHE = 'protein-tracker-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'protein-tracker-v3';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180-v2.png', './icon-192-v2.png', './icon-512-v2.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
