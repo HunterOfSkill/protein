@@ -30,12 +30,12 @@
 :root[data-skin=glass][data-mode=dark]{color-scheme:dark;--bg:#0c0a12;--bgimg:radial-gradient(60% 45% at 8% 4%,rgba(255,140,50,.35),transparent 70%),radial-gradient(55% 40% at 100% 28%,rgba(255,60,120,.28),transparent 70%),radial-gradient(70% 50% at 20% 100%,rgba(120,80,255,.35),transparent 70%);
   --card:rgba(40,36,52,.45);--gb:rgba(255,255,255,.1);--shadow:0 8px 30px rgba(0,0,0,.35);--ink:#f5f3fa;--mute:#a59fb2;--line:rgba(255,255,255,.08);--fill:rgba(255,255,255,.08);--dis:rgba(255,255,255,.16);
   --or:#ffa25c;--kc:#8b8cff;--sheet:rgba(20,17,28,.8);--dockin:rgba(40,36,52,.55);--tbg:rgba(245,243,250,.92);--tink:#111}
-/* Fitness: immer dunkel, Neon-Grün + Cyan */
-:root[data-skin=fit]{color-scheme:dark;--bg:#050506;--bgimg:radial-gradient(70% 40% at 50% 0%,rgba(196,248,42,.14),transparent 70%),radial-gradient(60% 40% at 100% 100%,rgba(34,211,238,.1),transparent 70%);
-  --card:rgba(22,22,26,.72);--gb:rgba(255,255,255,.07);--blur:blur(18px) saturate(160%);--shadow:none;--rad:24px;
-  --ink:#fafafa;--mute:#8b8b94;--line:rgba(255,255,255,.07);--fill:rgba(255,255,255,.08);--dis:#2a2a30;
+/* Fitness: dunkel, Neon-Grün + Cyan, bewegtes Polarlicht im Hintergrund */
+:root[data-skin=fit]{color-scheme:dark;--bg:#040506;--bgimg:radial-gradient(80% 50% at 50% 0%,rgba(196,248,42,.08),transparent 70%);
+  --card:rgba(46,50,56,.5);--gb:rgba(255,255,255,.14);--blur:blur(24px) saturate(170%);--shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.35);--rad:24px;
+  --ink:#fafafa;--mute:#a3a7ad;--line:rgba(255,255,255,.1);--fill:rgba(255,255,255,.1);--dis:rgba(255,255,255,.14);
   --or:#c4f82a;--red:#ff5a5a;--kc:#22d3ee;--g1:#c4f82a;--g2:#34d399;--addbg:#c4f82a;--onacc:#0a0a0a;--addsh:0 0 24px rgba(196,248,42,.35);
-  --sheet:rgba(14,14,17,.88);--glow:drop-shadow(0 0 12px rgba(196,248,42,.35));--rowbg:transparent;--dockbg:none;--dockin:rgba(22,22,26,.75);--dockpad:6px;--tbg:#fafafa;--tink:#0a0a0a;--swon:#c4f82a}
+  --sheet:rgba(30,33,38,.78);--glow:drop-shadow(0 0 12px rgba(196,248,42,.35));--rowbg:transparent;--dockbg:none;--dockin:rgba(46,50,56,.6);--dockpad:6px;--tbg:#fafafa;--tink:#0a0a0a;--swon:#c4f82a}
 /* Pastell: weiche Farben, Glas */
 :root[data-skin=pastel]{color-scheme:light;--bg:#faf6ff;--bgimg:radial-gradient(60% 45% at 0% 0%,rgba(255,200,162,.75),transparent 70%),radial-gradient(55% 45% at 100% 20%,rgba(196,181,253,.7),transparent 70%),radial-gradient(70% 50% at 30% 100%,rgba(167,243,208,.65),transparent 70%);
   --card:rgba(255,255,255,.6);--gb:rgba(255,255,255,.85);--blur:blur(20px) saturate(160%);--shadow:0 8px 30px rgba(80,60,140,.08);--rad:26px;
@@ -150,6 +150,20 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .toast.on{display:flex}.toast button{color:var(--or);font-weight:600;min-height:36px}
 .add .sm{display:none}
 @media (max-width:360px){.add{padding:14px 22px}.add .lg{display:none}.add .sm{display:inline}.seg button{font-size:14px}.dockin{gap:10px}}
+/* Polarlicht im Fitness-Design: grün-blaue Schweife ziehen langsam durchs Bild */
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+:root[data-skin=fit] .aurora{display:block}
+.aurora i{position:absolute;left:50%;top:50%;border-radius:50%;will-change:transform}
+.aurora i:nth-child(1){width:170vmax;height:15vmax;margin:-7.5vmax 0 0 -85vmax;filter:blur(26px);
+  background:linear-gradient(90deg,transparent 6%,rgba(196,248,42,.6) 34%,rgba(52,211,153,.55) 55%,rgba(34,211,238,.5) 74%,transparent 94%);animation:au1 15s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:160vmax;height:12vmax;margin:-6vmax 0 0 -80vmax;filter:blur(30px);
+  background:linear-gradient(90deg,transparent 8%,rgba(34,211,238,.55) 38%,rgba(59,130,246,.45) 62%,rgba(45,212,191,.4) 80%,transparent 95%);animation:au2 21s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:120vmax;height:60vmax;margin:-30vmax 0 0 -60vmax;background:radial-gradient(closest-side,rgba(45,212,191,.22),transparent 70%);animation:au3 27s ease-in-out infinite alternate}
+@keyframes au1{0%{transform:translate(-22vw,-34vh) rotate(-24deg)}50%{transform:translate(4vw,-6vh) rotate(-8deg)}100%{transform:translate(18vw,26vh) rotate(10deg)}}
+@keyframes au2{0%{transform:translate(20vw,36vh) rotate(18deg)}50%{transform:translate(-6vw,8vh) rotate(4deg)}100%{transform:translate(-20vw,-24vh) rotate(-14deg)}}
+@keyframes au3{0%{transform:translate(-20vw,20vh) scale(1)}100%{transform:translate(20vw,-25vh) scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.aurora i:nth-child(n){animation:none}}
+:root[data-skin=fit] .search{background:var(--card)}
 /* Design-Auswahl in den Einstellungen */
 .skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 4px}
 .skin{display:grid;justify-items:center;gap:7px;padding:12px 4px 10px;border-radius:18px;background:var(--card);border:1px solid var(--gb);font-size:13px;font-weight:600;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
@@ -160,9 +174,10 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .s-pastel{background:linear-gradient(135deg,#ffc8a2,#c4b5fd 55%,#a7f3d0)}
 .s-classic{background:conic-gradient(#f0952e,#e8483f);box-shadow:inset 0 0 0 8px #f2f2f7}
 </style>
-<script>(function(){var r=document.documentElement,s='glass';try{s=localStorage.getItem('protein-tracker-skin')||'glass'}catch(e){}r.setAttribute('data-skin',s);var t=r.getAttribute('data-theme');r.setAttribute('data-mode',t==='dark'||t==='light'?t:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))})()</script>
+<script>(function(){var r=document.documentElement,s='fit';try{s=localStorage.getItem('protein-tracker-skin')||'fit'}catch(e){}r.setAttribute('data-skin',s);var t=r.getAttribute('data-theme');r.setAttribute('data-mode',t==='dark'||t==='light'?t:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))})()</script>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="wrap">
   <div class="top">
     <button class="rbtn" id="prev" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -243,8 +258,8 @@ let smp=null,smpAsked=false;
 function initClaude(){if(smpAsked||!inClaude())return;smpAsked=true;window.claude.use('sample').then(s=>{smp=s||null}).catch(()=>{})}
 const kiOn=()=>inClaude()?(!!smp&&KI.prov==='claude'):!!curKey();
 /* Design: Farbwelt + Hell/Dunkel (folgt dem iPhone bzw. Claude) */
-const SKINS=[['glass','Glas'],['fit','Fitness'],['pastel','Pastell'],['classic','Klassisch']],RT=document.documentElement;
-let skin=SKINS.some(x=>x[0]===RT.dataset.skin)?RT.dataset.skin:'glass';
+const SKINS=[['fit','Fitness'],['glass','Glas'],['pastel','Pastell'],['classic','Klassisch']],RT=document.documentElement;
+let skin=SKINS.some(x=>x[0]===RT.dataset.skin)?RT.dataset.skin:'fit';
 function updMeta(){const c=getComputedStyle(RT).getPropertyValue('--bg').trim();if(c)document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',c))}
 function setMode(){const t=RT.dataset.theme;RT.dataset.mode=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');updMeta()}
 function setSkin(k){skin=k;RT.dataset.skin=k;try{localStorage.setItem('protein-tracker-skin',k)}catch(e){}updMeta()}
