@@ -97,7 +97,8 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .photo input{display:none}.photo svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
 .sub{font-size:13px;color:var(--mute);padding:16px 0 0}
 .kicta{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
-.kicta b{color:var(--ink);font-weight:600}.kicta button{color:var(--or);font-weight:600;min-height:44px;flex:none;font-size:16px}
+.kicta b{color:var(--ink);font-weight:600}
+.ksel{border:0;background:none;color:var(--or);font-size:17px;font-weight:600;min-height:44px;text-align:right;cursor:pointer;max-width:60%}.kicta button{color:var(--or);font-weight:600;min-height:44px;flex:none;font-size:16px}
 .note a{color:var(--or)}
 .res{text-align:center;color:var(--mute);min-height:24px;margin:4px 0}.res b{color:var(--ink)}.res em{font-style:normal;color:var(--kc);font-weight:600}
 .btn{display:block;width:100%;text-align:center;background:var(--or);color:#fff;font-weight:600;border-radius:99px;padding:15px;min-height:52px;margin:8px 0;cursor:pointer}
@@ -182,14 +183,23 @@ if(!S.fix1){const fx=o=>{if(o&&o.n==='Shake'){if(o.p===30&&o.k===150)o.k=105;els
   S.tpl.forEach(fx);S.entries.forEach(fx);S.fix1=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let today=dkey(new Date()),day=today,q='',F={},vEdit=false,vSort='freq',FOOD=[],persistAsked=false;
 let swOpen=null,drag=null,swJust=false;
-/* KI-Schlüssel: liegt getrennt von den Einträgen, nur auf diesem Gerät, nie im Backup */
-const KIKEY='protein-tracker-ki';
-let kiKey='';try{kiKey=localStorage.getItem(KIKEY)||''}catch(e){}
+/* KI-Anbieter + Schlüssel: liegen getrennt von den Einträgen, nur auf diesem Gerät, nie im Backup */
+const PROV={
+  claude:{name:'Claude',model:'claude-haiku-5-5',url:'https://platform.claude.com/settings/keys',site:'platform.claude.com/settings/keys',hint:'„sk-ant-“',extra:'Eine Suche kostet meist weniger als 0,1 Cent.'},
+  openai:{name:'ChatGPT',model:'gpt-5.4-mini',url:'https://platform.openai.com/api-keys',site:'platform.openai.com/api-keys',hint:'„sk-“',extra:'Du brauchst dafür Guthaben in deinem OpenAI-Konto.'},
+  gemini:{name:'Gemini',model:'gemini-3.1-flash-lite',url:'https://aistudio.google.com/apikey',site:'aistudio.google.com/apikey',hint:'„AIza“',extra:'Google bietet für dieses Modell ein kostenloses Kontingent.'}};
+const KIKEY='protein-tracker-ki',KIKEY2='protein-tracker-ki2';
+let KI={prov:'claude',keys:{}};
+try{const j=JSON.parse(localStorage.getItem(KIKEY2)||'null');
+  if(j&&j.keys&&PROV[j.prov])KI={prov:j.prov,keys:j.keys};else{const old=localStorage.getItem(KIKEY);if(old)KI.keys.claude=old}}catch(e){}
+function kiStore(){try{localStorage.setItem(KIKEY2,JSON.stringify(KI));localStorage.removeItem(KIKEY)}catch(e){}}
+const curKey=()=>KI.keys[KI.prov]||'';
+const provSel=id=>`<select id="${id}" class="ksel" aria-label="KI für die Suche">${Object.entries(PROV).map(([k,v])=>`<option value="${k}"${k===KI.prov?' selected':''}>${v.name}</option>`).join('')}</select>`;
 /* Läuft die Seite als Artefakt in Claude? Dann KI über Claude, ohne eigenen Schlüssel */
 const inClaude=()=>!!(window.claude&&typeof window.claude.use==='function');
 let smp=null,smpAsked=false;
 function initClaude(){if(smpAsked||!inClaude())return;smpAsked=true;window.claude.use('sample').then(s=>{smp=s||null}).catch(()=>{})}
-const kiOn=()=>inClaude()?!!smp:!!kiKey;
+const kiOn=()=>inClaude()?!!smp:!!curKey();
 
 function save(){S.savedAt=Date.now();let ok=true;
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){ok=false}
@@ -232,7 +242,7 @@ function undoAdd(e){return()=>{S.entries=S.entries.filter(x=>x!==e);save()}}
 function afterAdd(e,msg,undo){closeS();if(e.t.slice(0,10)!==day)setDay(e.t.slice(0,10));toast(msg,undo)}
 
 /* ---------- Hinzufügen ---------- */
-const tabs=()=>[['protein','Protein'],['prozent','Prozent'],['anzahl','Anzahl'],['food',kiOn()?'KI':'Suche']];
+const tabs=()=>[['protein','Protein'],['prozent','Prozent'],['anzahl','Anzahl'],['food',inClaude()?(smp?'KI':'Suche'):'KI']];
 function openAdd(tab){
   F={tab:'protein',fd:day,ft:hm(new Date()),fn:'',fv:false,fq:'',ka:'',img:null};
   openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><button class="rbtn ok" id="okb" disabled aria-label="Sichern">${ic('ok')}</button></div>
@@ -255,11 +265,12 @@ function setTab(t){F.tab=t;P.dataset.tab=t;
   $('#calc').innerHTML=t==='protein'?inp('fp','Protein','Gramm')+inp('fk','Kalorien','kcal',1)
    :t==='prozent'?inp('fm','Menge','g')+inp('fpp','Protein pro 100 g','g')+inp('fkp','kcal pro 100 g','kcal',1)
    :t==='anzahl'?inp('fa','Anzahl','Stück')+inp('fps','Protein pro Stück','g')+inp('fks','kcal pro Stück','kcal',1)
-   :(kiOn()?`<div class="row"><textarea id="ka" rows="2" placeholder="Was hast du gegessen? z. B. 250 g Magerquark mit Banane und 2 Harzer" aria-label="Mahlzeit für die KI beschreiben">${esc(F.ka||'')}</textarea></div>
+   :(inClaude()?'':`<div class="row"><span>KI für die Suche</span><span class="sp"></span>${provSel('kpt')}</div>`)
+   +(kiOn()?`<div class="row"><textarea id="ka" rows="2" placeholder="Was hast du gegessen? z. B. 250 g Magerquark mit Banane und 2 Harzer" aria-label="Mahlzeit für die KI beschreiben">${esc(F.ka||'')}</textarea></div>
      <div class="row"><label class="photo">${ic('cam')}<span id="kin">${F.img?'Foto gewählt':'Foto'}</span><input type="file" accept="image/*" id="kif"></label><span class="sp"></span><button class="sbtn" id="kgo">KI suchen lassen</button></div>
-     <div class="kist" id="kst">${inClaude()?'Die KI kennt deine Vorlagen und rechnet Protein und kcal für deine Menge aus.':'Die KI kennt deine Vorlagen, sucht passende Produkte und rechnet Protein und kcal für deine Menge aus.'}</div>`
+     <div class="kist" id="kst">${inClaude()?'Die KI kennt deine Vorlagen und rechnet Protein und kcal für deine Menge aus.':esc(PROV[KI.prov].name)+' kennt deine Vorlagen, sucht passende Produkte und rechnet Protein und kcal für deine Menge aus.'}</div>`
      :inClaude()?`<div class="kist">Die KI ist hier gerade nicht verfügbar.</div>`
-     :`<div class="kicta"><span><b>KI-Assistent:</b> Essen beschreiben oder fotografieren – die KI sucht die Werte für dich.</span><button id="kset">Einrichten</button></div>`)
+     :`<div class="kicta"><span>Für <b>${esc(PROV[KI.prov].name)}</b> brauchst du einen eigenen Schlüssel. Dann beschreibst oder fotografierst du dein Essen und die KI sucht die Werte.</span><button id="kset">Einrichten</button></div>`)
      +(inClaude()?`<div class="kist">Die Lebensmittel-Datenbank gibt es in deiner Homepage-App.</div>`
      :`${kiOn()?'<div class="sub">Oder selbst in der Datenbank suchen</div>':''}<div class="row"><input id="fq" type="search" enterkeyhint="search" placeholder="z. B. Magerquark, Harzer" value="${esc(F.fq)}" autocomplete="off" aria-label="Lebensmittel suchen"><button class="sbtn" id="fgo">Suchen</button></div>
      <div class="kist" id="fst">${FOOD.length?'Werte pro 100 g – antippen und nur noch die Menge eingeben.':'Sucht echte Nährwerte pro 100 g in Open Food Facts.'}</div>
@@ -323,7 +334,7 @@ function pickFood(i){const x=FOOD[i];if(!x)return;
 const KI_MODEL='claude-haiku-5-5';
 const kiHeaders=k=>({'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
 async function kiCall(body,signal){
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:kiHeaders(kiKey),body:JSON.stringify(body),signal});
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:kiHeaders(KI.keys.claude||''),body:JSON.stringify(body),signal});
   let j=null;try{j=await r.json()}catch(e){}
   if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));e.status=r.status;e.type=j&&j.error&&j.error.type;throw e}
   return j||{}}
@@ -335,10 +346,10 @@ const KI_TOOLS=[
 function kiSystem(tools){const seen=new Set(),own=[];
   for(const v of S.tpl.slice().sort((a,b)=>b.u-a.u)){const t=v.n+': '+v.p+' g Protein, '+v.k+' kcal';if(!seen.has(t)){seen.add(t);own.push('- '+t)}if(own.length>=25)break}
   return 'Du bist der KI-Assistent einer Protein-Tracker-App. Ermittle für alles, was der Nutzer gegessen hat, die Summe aus Protein (g) und Kalorien (kcal). '+
-   (tools?'Bei Markenprodukten und abgepackten Lebensmitteln suche mit lebensmittel_suchen nach echten Werten pro 100 g und rechne auf die gegessene Menge um. ':'Nimm für Markenprodukte die typischen Nährwerte laut Packung, soweit du sie kennst. ')+
+   (tools==='json'?'Bei Markenprodukten und abgepackten Lebensmitteln lass echte Werte pro 100 g in der Datenbank nachschlagen (so wie unten beschrieben) und rechne auf die gegessene Menge um. ':tools?'Bei Markenprodukten und abgepackten Lebensmitteln suche mit lebensmittel_suchen nach echten Werten pro 100 g und rechne auf die gegessene Menge um. ':'Nimm für Markenprodukte die typischen Nährwerte laut Packung, soweit du sie kennst. ')+
    'Bei einfachen Lebensmitteln (z. B. Ei, Hähnchenbrust, Reis, Banane) darfst du übliche Durchschnittswerte nehmen. '+
    'Fehlt eine Menge, nimm eine übliche Portion oder die Packungsgröße an.'+
-   (tools?' Höchstens 3 Suchen. Ruf zum Schluss immer das Werkzeug ergebnis auf; Mengenannahmen gehören in details.':' Schreib Mengenannahmen in details.')+
+   (tools===true?' Höchstens 3 Suchen. Ruf zum Schluss immer das Werkzeug ergebnis auf; Mengenannahmen gehören in details.':' Schreib Mengenannahmen in details.')+
    (own.length?'\n\nGespeicherte Vorlagen des Nutzers – das sind SEINE Produkte und Portionen. Wenn etwas dazu passt, nimm diese Werte (oder ein Vielfaches davon):\n'+own.join('\n'):'')}
 function shrinkImg(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{const sc=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
@@ -351,14 +362,52 @@ function kiErr(e){const s=e.status,m=String(e.message||'');
   if(e.code==='rate_limited')return'Zu viele Anfragen – warte kurz und versuch es nochmal.';
   if(e.code==='na')return m;
   if(e.name==='AbortError')return'Das hat zu lange gedauert – versuch es nochmal.';
-  if(s===401)return'Der KI-Schlüssel wird nicht akzeptiert – prüfe ihn in den Einstellungen.';
-  if(s===429)return'Zu viele Anfragen – warte kurz und versuch es nochmal.';
+  const pn=PROV[e.prov||KI.prov]?PROV[e.prov||KI.prov].name:'KI',ty=String(e.type||'');
+  if(s===401||(s===400&&/api.?key/i.test(m+ty))||(s===403&&/key|permission/i.test(m+ty)))return'Der Schlüssel für '+pn+' wird nicht akzeptiert – prüfe ihn in den Einstellungen.';
+  if(s===429)return /quota|insufficient|exhausted|billing/i.test(m+ty)?'Dein Kontingent oder Guthaben bei '+pn+' ist aufgebraucht.':'Zu viele Anfragen – warte kurz und versuch es nochmal.';
+  if(s===404&&/model/i.test(m))return'Das eingestellte '+pn+'-Modell gibt es nicht mehr – sag Claude Bescheid, dann wird es aktualisiert.';
   if(s===529||s===503||e.type==='overloaded_error')return'Die KI ist gerade überlastet – gleich nochmal versuchen.';
   if(s===400&&/credit|balance/i.test(m))return'Dein Claude-Guthaben ist aufgebraucht – in der Claude Console aufladen.';
   if(s)return'Das hat nicht geklappt: '+m.slice(0,160);
   if(m==='noresult')return'Die KI hat kein Ergebnis geliefert – beschreib es etwas genauer.';
   if(m.startsWith('Foto'))return m;
   return navigator.onLine===false?'Keine Internetverbindung – die KI braucht Internet.':'Keine Verbindung zur KI – versuch es gleich nochmal.'}
+const JSON_RULES='\n\nAntworte immer nur mit einem JSON-Objekt, ohne weiteren Text. '+
+  'Brauchst du für ein Markenprodukt echte Packungswerte, antworte zuerst mit {"suche": ["Suchbegriff"]} (höchstens 3 Begriffe, gern mit Marke) – du bekommst dann Treffer aus Open Food Facts mit Werten pro 100 g. '+
+  'Sonst, oder sobald du die Treffer hast, antworte mit {"name": "kurzer deutscher Name", "protein_g": Zahl, "kcal": Zahl, "details": "ein kurzer Satz: Mengen und woher die Werte stammen"}.';
+function parseJSONish(t){t=String(t||'').replace(/```(?:json)?/gi,'').trim();try{return JSON.parse(t)}catch(e){}
+  const m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(e){}}return null}
+async function apiJSON(url,opt,prov){const r=await fetch(url,opt);let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const er=(j&&j.error)||{};const e=new Error(er.message||('HTTP '+r.status));e.status=r.status;e.type=String(er.code||er.status||er.type||'');e.prov=prov;throw e}
+  return j||{}}
+async function callOpenAI(key,sys,msgs,img,signal){
+  const m=[{role:'system',content:sys}].concat(msgs.map((x,i)=>i===0&&img?{role:'user',content:[{type:'text',text:x.text},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+img}}]}:{role:x.role,content:x.text}));
+  const j=await apiJSON('https://api.openai.com/v1/chat/completions',{method:'POST',signal,headers:{'content-type':'application/json','authorization':'Bearer '+key},
+    body:JSON.stringify({model:PROV.openai.model,messages:m,response_format:{type:'json_object'},max_completion_tokens:4000})},'openai');
+  return(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||''}
+async function callGemini(key,sys,msgs,img,signal){
+  const contents=msgs.map((x,i)=>({role:x.role==='assistant'?'model':'user',parts:i===0&&img?[{text:x.text},{inlineData:{mimeType:'image/jpeg',data:img}}]:[{text:x.text}]}));
+  const j=await apiJSON('https://generativelanguage.googleapis.com/v1beta/models/'+PROV.gemini.model+':generateContent',{method:'POST',signal,headers:{'content-type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,generationConfig:{responseMimeType:'application/json'}})},'gemini');
+  const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+  return parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join('')}
+async function jsonAgent(prov,txt,run,signal){
+  const key=KI.keys[prov],sys=kiSystem('json')+JSON_RULES,img=run.img?await shrinkImg(run.img):null;
+  const msgs=[{role:'user',text:txt?'Das habe ich gegessen: '+txt:'Das habe ich gegessen (siehe Foto). Schätze Portion und Werte.'}];
+  for(let step=0,searched=false;step<3;step++){
+    const reply=prov==='openai'?await callOpenAI(key,sys,msgs,img,signal):await callGemini(key,sys,msgs,img,signal);
+    const o=parseJSONish(reply);
+    if(o&&!isNaN(num(o.protein_g??o.protein)))return o;
+    const terms=o&&Array.isArray(o.suche)?o.suche.map(x=>String(x).slice(0,80)).filter(Boolean).slice(0,3):[];
+    if(!terms.length||searched)break;
+    searched=true;msgs.push({role:'assistant',text:reply});
+    const found={};
+    for(const t of terms){if(F===run)kiStatus('Sucht „'+t+'“ in der Datenbank …');
+      try{found[t]=(await offSearch(t)).slice(0,8).map(x=>({name:x.n,marke:x.b||undefined,packung:x.qy||undefined,protein_100g:x.p,kcal_100g:isNaN(x.k)?null:Math.round(x.k)}))}
+      catch(x){found[t]='Datenbank nicht erreichbar – nimm übliche Durchschnittswerte.'}}
+    msgs.push({role:'user',text:'Treffer aus Open Food Facts (Werte pro 100 g): '+JSON.stringify(found)+'\nAntworte jetzt mit dem Endergebnis als JSON.'});
+    if(F===run)kiStatus('Rechnet …')}
+  return null}
 let kiBusy=false;
 const kiStatus=t=>{const s=$('#kst');if(s)s.textContent=t};
 async function runKI(){const txt=(F.ka||'').trim(),run=F;
@@ -367,12 +416,13 @@ async function runKI(){const txt=(F.ka||'').trim(),run=F;
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
   let out=null,err=null;
   try{
+   if(!inClaude()&&!curKey())throw Object.assign(new Error('Für '+PROV[KI.prov].name+' fehlt noch der Schlüssel (Einstellungen).'),{code:'na'});
    if(inClaude()){
     if(!smp)throw Object.assign(new Error('Die KI ist hier gerade nicht verfügbar.'),{code:'na'});
     const opts={modelTier:'quick',cache:false};
     if(run.img){try{const lim=smp.limits?await smp.limits():null;if(lim&&lim.images)opts.images=[await jpegBlob(run.img)]}catch(x){}}
     out=await smp.json(kiSystem(false)+'\n\nAntworte NUR mit JSON in genau dieser Form: {"name": "kurzer Name", "protein_g": Zahl, "kcal": Zahl, "details": "ein kurzer Satz"}\n\n'+(txt?'Das habe ich gegessen: '+txt:'Das habe ich gegessen (siehe Foto). Schätze Portion und Werte.'),opts);
-   }else{
+   }else if(KI.prov==='claude'){
     const content=[];
     if(run.img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await shrinkImg(run.img)}});
     content.push({type:'text',text:txt?'Das habe ich gegessen: '+txt:'Das habe ich gegessen (siehe Foto). Schätze Portion und Werte.'});
@@ -392,7 +442,7 @@ async function runKI(){const txt=(F.ka||'').trim(),run=F;
         catch(x){r='{"fehler":"Datenbank gerade nicht erreichbar – nimm übliche Durchschnittswerte."}'}
         results.push({type:'tool_result',tool_use_id:u.id,content:r})}
       msgs.push({role:'user',content:results});if(F===run)kiStatus('Rechnet …')}
-   }
+   }else out=await jsonAgent(KI.prov,txt,run,ctl.signal);
     if(!out||isNaN(num(out.protein_g??out.protein)))throw new Error('noresult')}
   catch(e){err=e}
   finally{kiBusy=false;clearTimeout(tm)}
@@ -401,19 +451,22 @@ async function runKI(){const txt=(F.ka||'').trim(),run=F;
   const p=num(out.protein_g??out.protein),k=num(out.kcal??out.kalorien);
   F.fp=inp1(p);F.fk=isNaN(k)?'':String(Math.round(k));F.fn=String(out.name||txt||'KI-Eintrag').trim().slice(0,40);
   setTab('protein');$('#res').textContent='KI: '+(String(out.details||'').slice(0,220)||'Werte geschätzt')+' – prüfen und sichern.'}
-async function saveKey(){const v=($('#kk').value||'').trim(),m=$('#kmsg');
-  if(v.length<20){m.textContent='Bitte den ganzen Schlüssel aus der Claude Console einfügen (er beginnt meist mit „sk-ant-“).';return}
+function keyTest(prov,v){
+  if(prov==='openai')return fetch('https://api.openai.com/v1/models',{headers:{authorization:'Bearer '+v}});
+  if(prov==='gemini')return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{headers:{'x-goog-api-key':v}});
+  return fetch('https://api.anthropic.com/v1/models?limit=1',{headers:kiHeaders(v)})}
+async function saveKey(){const prov=KI.prov,P0=PROV[prov],v=($('#kk').value||'').trim(),m=$('#kmsg');
+  if(v.length<20){m.textContent='Bitte den ganzen '+P0.name+'-Schlüssel einfügen (er beginnt meist mit '+P0.hint+').';return}
   m.textContent='Prüfe den Schlüssel …';$('#ks').disabled=true;
   let ok=null,msg='';
-  try{const r=await fetch('https://api.anthropic.com/v1/models?limit=1',{headers:kiHeaders(v)});
-    if(r.ok)ok=true;else{if(r.status===401)ok=false;try{const j=await r.json();msg=(j&&j.error&&j.error.message)||''}catch(x){}}}
+  try{const r=await keyTest(prov,v);
+    if(r.ok)ok=true;else{if(r.status===401||r.status===403||(prov==='gemini'&&r.status===400))ok=false;try{const j=await r.json();msg=(j&&j.error&&j.error.message)||''}catch(x){}}}
   catch(x){}
   if(!$('#kmsg'))return;
   $('#ks').disabled=false;
-  if(ok===false){m.textContent='Der Schlüssel wird nicht akzeptiert. Bitte nochmal aus der Console kopieren.';return}
-  kiKey=v;try{localStorage.setItem(KIKEY,v)}catch(x){}
-  $('#kk').value='';$('#kk').placeholder='Gespeichert (…'+v.slice(-4)+')';
-  m.textContent=ok?'Schlüssel funktioniert. Der KI-Assistent ist aktiv: Protein hinzufügen → KI.':'Gespeichert. Prüfen ging gerade nicht'+(msg?' ('+msg.slice(0,120)+')':'')+' – probier die KI einfach aus.'}
+  if(ok===false){m.textContent='Der '+P0.name+'-Schlüssel wird nicht akzeptiert. Bitte nochmal kopieren.';return}
+  KI.keys[prov]=v;kiStore();renderKI();
+  $('#kmsg').textContent=ok?'Schlüssel funktioniert. '+P0.name+' sucht jetzt für dich: Protein hinzufügen → KI.':'Gespeichert. Prüfen ging gerade nicht'+(msg?' ('+msg.slice(0,120)+')':'')+' – probier die KI einfach aus.'}
 
 /* ---------- Bearbeiten ---------- */
 let E=null;
@@ -433,17 +486,19 @@ function delEdit(b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Wirklich lösc
   toast(o.n+' gelöscht',()=>{S[arr].splice(i,0,o);save()});if(kind==='tpl')openAdd()}
 
 /* ---------- Einstellungen & Backup ---------- */
-function KEYHTML(){return `<h3>KI-Assistent</h3>
-  <div class="card"><div class="row"><input id="kk" type="password" placeholder="${kiKey?'Gespeichert (…'+esc(kiKey.slice(-4))+')':'Claude-API-Schlüssel einfügen'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Claude-API-Schlüssel"></div></div>
-  <button class="btn sec" id="ks">${kiKey?'Neuen Schlüssel speichern':'Schlüssel speichern'}</button>${kiKey?'<button class="btn del" id="kx">Schlüssel entfernen</button>':''}
-  <p class="note" id="kmsg">Den Schlüssel erstellst du in der Claude Console: <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com/settings/keys</a>. Eine KI-Suche kostet meist weniger als 0,1 Cent. Der Schlüssel bleibt nur auf diesem Gerät und kommt nicht ins Backup.</p>`}
+function KEYHTML(){const P0=PROV[KI.prov],k=curKey();return `<h3>KI-Assistent</h3>
+  <div class="card"><div class="row"><span>KI für die Suche</span><span class="sp"></span>${provSel('kp')}</div>
+  <div class="row"><input id="kk" type="password" placeholder="${k?'Gespeichert (…'+esc(k.slice(-4))+')':esc(P0.name)+'-Schlüssel einfügen'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(P0.name)}-Schlüssel"></div></div>
+  <button class="btn sec" id="ks">${k?'Neuen Schlüssel speichern':'Schlüssel speichern'}</button>${k?'<button class="btn del" id="kx">Schlüssel entfernen</button>':''}
+  <p class="note" id="kmsg">Den Schlüssel für ${esc(P0.name)} erstellst du hier: <a href="${P0.url}" target="_blank" rel="noopener">${P0.site}</a>. ${P0.extra} Jede KI hat ihren eigenen Schlüssel. Sie bleiben nur auf diesem Gerät und kommen nicht ins Backup; deine Beschreibung und Fotos gehen nur an die gewählte KI.</p>`}
+function renderKI(){const x=$('#kisec');if(x)x.innerHTML=KEYHTML()}
 function openSettings(){openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><b>Einstellungen</b><span class="ph"></span></div>
   <h3>Tagesziele</h3>
   <div class="card"><div class="row"><span>Protein</span><input id="gp" class="r" inputmode="decimal" value="${S.gp}"><span class="u">g</span></div>
   <div class="row"><span>Kalorien</span><input id="gk" class="r" inputmode="decimal" value="${S.gk}"><span class="u kc">kcal</span></div></div>
   <button class="btn" id="gs">Ziele sichern</button>
   ${inClaude()?`<h3>KI-Assistent</h3>
-  <p class="note">Hier in Claude ist die KI schon eingebaut – kein Schlüssel nötig. In deiner Homepage-App brauchst du dafür einen eigenen Claude-Schlüssel.</p>`:KEYHTML()}
+  <p class="note">Hier in Claude ist die KI (Claude) schon eingebaut – kein Schlüssel nötig. ChatGPT oder Gemini kannst du in deiner Homepage-App auswählen.</p>`:'<div id="kisec">'+KEYHTML()+'</div>'}
   <h3>Datensicherung</h3>
   <p class="note">Deine Einträge liegen nur auf diesem Gerät. Exportiere ab und zu ein Backup (z. B. in „Dateien“) – damit kannst du auch alles auf ein anderes Gerät übertragen.</p>
   <button class="btn sec" id="bx">Backup exportieren</button>
@@ -476,11 +531,13 @@ function openStats(){const rows=[];let sp=0,sk=0,n=0;
   <p class="note">${n?`Ø an ${n} Tag${n>1?'en':''} mit Einträgen: ${f0(sp/n)} g Protein · ${f0(sk/n)} kcal. Balken = Anteil vom Proteinziel (${f0(S.gp)} g).`:'In diesen 7 Tagen gibt es noch keine Einträge.'}</p>`)}
 
 /* ---------- Ereignisse ---------- */
-P.addEventListener('input',e=>{const t=e.target;if(!t.id||t.id==='bi'||t.id==='bt'||t.id==='kk'||t.id==='kif')return;
+P.addEventListener('input',e=>{const t=e.target;if(!t.id||t.id==='bi'||t.id==='bt'||t.id==='kk'||t.id==='kif'||t.id==='kp'||t.id==='kpt')return;
   if(t.id==='fv')F.fv=t.checked;else F[t.id]=t.value;
   if($('#sb'))upd()});
 P.addEventListener('change',e=>{const t=e.target;
   if(t.id==='vs'){vSort=t.value;renderV()}
+  else if(t.id==='kp'&&PROV[t.value]){KI.prov=t.value;kiStore();renderKI()}
+  else if(t.id==='kpt'&&PROV[t.value]){KI.prov=t.value;kiStore();setTab('food')}
   else if(t.id==='kif'){F.img=(t.files&&t.files[0])||null;const s=$('#kin');if(s)s.textContent=F.img?'Foto gewählt':'Foto'}
   else if(t.id==='bi'&&t.files&&t.files[0]){t.files[0].text().then(importData).catch(()=>toast('Datei konnte nicht gelesen werden.'))}});
 P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();searchFood()}});
@@ -491,7 +548,7 @@ P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   else if(t.id==='kgo')runKI();
   else if(t.id==='kset')openSettings();
   else if(t.id==='ks')saveKey();
-  else if(t.id==='kx'){kiKey='';try{localStorage.removeItem(KIKEY)}catch(x){}openSettings();toast('KI-Schlüssel entfernt')}
+  else if(t.id==='kx'){delete KI.keys[KI.prov];kiStore();renderKI();toast('Schlüssel für '+PROV[KI.prov].name+' entfernt')}
   else if(t.dataset.f)pickFood(+t.dataset.f);
   else if(t.id==='ve'){vEdit=!vEdit;t.textContent=vEdit?'Fertig':'Bearbeiten';renderV()}
   else if(t.dataset.v){const v=S.tpl.find(x=>x.id===t.dataset.v);if(!v)return;
