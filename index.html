@@ -65,7 +65,7 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .sw-del svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sw-fg.item{position:relative;z-index:1;background:var(--card);padding:14px 20px;border-bottom:0;transition:transform .25s ease;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (prefers-reduced-motion:reduce){.sw-fg.item,.sw-row{transition:none}}
-.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:14px;align-items:center;background:linear-gradient(transparent,var(--bg) 40%)}
+.dock{position:fixed;z-index:4;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:14px;align-items:center;background:linear-gradient(transparent,var(--bg) 40%)}
 .add{background:var(--or);color:#fff;font-weight:600;border-radius:99px;padding:14px 30px;min-height:52px;box-shadow:0 4px 14px #f0952e55;white-space:nowrap}
 .note{color:var(--mute);font-size:13px;margin:6px 6px}
 /* Sheet */
@@ -185,6 +185,11 @@ let swOpen=null,drag=null,swJust=false;
 /* KI-Schlüssel: liegt getrennt von den Einträgen, nur auf diesem Gerät, nie im Backup */
 const KIKEY='protein-tracker-ki';
 let kiKey='';try{kiKey=localStorage.getItem(KIKEY)||''}catch(e){}
+/* Läuft die Seite als Artefakt in Claude? Dann KI über Claude, ohne eigenen Schlüssel */
+const inClaude=()=>!!(window.claude&&typeof window.claude.use==='function');
+let smp=null,smpAsked=false;
+function initClaude(){if(smpAsked||!inClaude())return;smpAsked=true;window.claude.use('sample').then(s=>{smp=s||null}).catch(()=>{})}
+const kiOn=()=>inClaude()?!!smp:!!kiKey;
 
 function save(){S.savedAt=Date.now();let ok=true;
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){ok=false}
@@ -227,7 +232,7 @@ function undoAdd(e){return()=>{S.entries=S.entries.filter(x=>x!==e);save()}}
 function afterAdd(e,msg,undo){closeS();if(e.t.slice(0,10)!==day)setDay(e.t.slice(0,10));toast(msg,undo)}
 
 /* ---------- Hinzufügen ---------- */
-const tabs=()=>[['protein','Protein'],['prozent','Prozent'],['anzahl','Anzahl'],['food',kiKey?'KI':'Suche']];
+const tabs=()=>[['protein','Protein'],['prozent','Prozent'],['anzahl','Anzahl'],['food',kiOn()?'KI':'Suche']];
 function openAdd(tab){
   F={tab:'protein',fd:day,ft:hm(new Date()),fn:'',fv:false,fq:'',ka:'',img:null};
   openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><button class="rbtn ok" id="okb" disabled aria-label="Sichern">${ic('ok')}</button></div>
@@ -242,7 +247,7 @@ function openAdd(tab){
   <div class="card list" id="vl"></div>
   <p class="note">Tippe eine Vorlage, um sie sofort einzutragen. Unter „Bearbeiten“ kannst du Vorlagen ändern oder löschen.</p>`);
   $('#vs').value=vSort;setTab(tab||'protein');renderV();
-  if(tab==='food'){const f=$(kiKey?'#ka':'#fq');if(f)f.focus()}
+  if(tab==='food'){const f=$(kiOn()?'#ka':'#fq');if(f)f.focus()}
 }
 function setTab(t){F.tab=t;P.dataset.tab=t;
   $('#seg').innerHTML=tabs().map(([k,l])=>`<button data-tab="${k}" aria-pressed="${k===t}">${l}</button>`).join('');
@@ -250,14 +255,15 @@ function setTab(t){F.tab=t;P.dataset.tab=t;
   $('#calc').innerHTML=t==='protein'?inp('fp','Protein','Gramm')+inp('fk','Kalorien','kcal',1)
    :t==='prozent'?inp('fm','Menge','g')+inp('fpp','Protein pro 100 g','g')+inp('fkp','kcal pro 100 g','kcal',1)
    :t==='anzahl'?inp('fa','Anzahl','Stück')+inp('fps','Protein pro Stück','g')+inp('fks','kcal pro Stück','kcal',1)
-   :(kiKey?`<div class="row"><textarea id="ka" rows="2" placeholder="Was hast du gegessen? z. B. 250 g Magerquark mit Banane und 2 Harzer" aria-label="Mahlzeit für die KI beschreiben">${esc(F.ka||'')}</textarea></div>
+   :(kiOn()?`<div class="row"><textarea id="ka" rows="2" placeholder="Was hast du gegessen? z. B. 250 g Magerquark mit Banane und 2 Harzer" aria-label="Mahlzeit für die KI beschreiben">${esc(F.ka||'')}</textarea></div>
      <div class="row"><label class="photo">${ic('cam')}<span id="kin">${F.img?'Foto gewählt':'Foto'}</span><input type="file" accept="image/*" id="kif"></label><span class="sp"></span><button class="sbtn" id="kgo">KI suchen lassen</button></div>
-     <div class="kist" id="kst">Die KI kennt deine Vorlagen, sucht passende Produkte und rechnet Protein und kcal für deine Menge aus.</div>
-     <div class="sub">Oder selbst in der Datenbank suchen</div>`
+     <div class="kist" id="kst">${inClaude()?'Die KI kennt deine Vorlagen und rechnet Protein und kcal für deine Menge aus.':'Die KI kennt deine Vorlagen, sucht passende Produkte und rechnet Protein und kcal für deine Menge aus.'}</div>`
+     :inClaude()?`<div class="kist">Die KI ist hier gerade nicht verfügbar.</div>`
      :`<div class="kicta"><span><b>KI-Assistent:</b> Essen beschreiben oder fotografieren – die KI sucht die Werte für dich.</span><button id="kset">Einrichten</button></div>`)
-     +`<div class="row"><input id="fq" type="search" enterkeyhint="search" placeholder="z. B. Magerquark, Harzer" value="${esc(F.fq)}" autocomplete="off" aria-label="Lebensmittel suchen"><button class="sbtn" id="fgo">Suchen</button></div>
+     +(inClaude()?`<div class="kist">Die Lebensmittel-Datenbank gibt es in deiner Homepage-App.</div>`
+     :`${kiOn()?'<div class="sub">Oder selbst in der Datenbank suchen</div>':''}<div class="row"><input id="fq" type="search" enterkeyhint="search" placeholder="z. B. Magerquark, Harzer" value="${esc(F.fq)}" autocomplete="off" aria-label="Lebensmittel suchen"><button class="sbtn" id="fgo">Suchen</button></div>
      <div class="kist" id="fst">${FOOD.length?'Werte pro 100 g – antippen und nur noch die Menge eingeben.':'Sucht echte Nährwerte pro 100 g in Open Food Facts.'}</div>
-     <div id="fres">${foodHTML()}</div>`;
+     <div id="fres">${foodHTML()}</div>`);
   $('#fn').value=F.fn||'';upd()}
 function calc(){const t=F.tab;let p=NaN,k=NaN;
   if(t==='protein'){p=num(F.fp);k=num(F.fk)}
@@ -326,19 +332,24 @@ const KI_TOOLS=[
    input_schema:{type:'object',properties:{suchbegriff:{type:'string',description:'Produktname, gern mit Marke, z. B. "Harzer Käse" oder "Ehrmann High Protein Pudding"'}},required:['suchbegriff']}},
   {name:'ergebnis',description:'Gibt das Endergebnis für alles zusammen zurück. Immer ganz am Schluss aufrufen.',
    input_schema:{type:'object',properties:{name:{type:'string',description:'kurzer deutscher Name für den Eintrag, höchstens 40 Zeichen'},protein_g:{type:'number',description:'Protein insgesamt in Gramm'},kcal:{type:'number',description:'Kalorien insgesamt'},details:{type:'string',description:'ein kurzer Satz: angenommene Mengen und woher die Werte stammen'}},required:['name','protein_g','kcal','details']}}];
-function kiSystem(){const seen=new Set(),own=[];
+function kiSystem(tools){const seen=new Set(),own=[];
   for(const v of S.tpl.slice().sort((a,b)=>b.u-a.u)){const t=v.n+': '+v.p+' g Protein, '+v.k+' kcal';if(!seen.has(t)){seen.add(t);own.push('- '+t)}if(own.length>=25)break}
   return 'Du bist der KI-Assistent einer Protein-Tracker-App. Ermittle für alles, was der Nutzer gegessen hat, die Summe aus Protein (g) und Kalorien (kcal). '+
-   'Bei Markenprodukten und abgepackten Lebensmitteln suche mit lebensmittel_suchen nach echten Werten pro 100 g und rechne auf die gegessene Menge um. '+
+   (tools?'Bei Markenprodukten und abgepackten Lebensmitteln suche mit lebensmittel_suchen nach echten Werten pro 100 g und rechne auf die gegessene Menge um. ':'Nimm für Markenprodukte die typischen Nährwerte laut Packung, soweit du sie kennst. ')+
    'Bei einfachen Lebensmitteln (z. B. Ei, Hähnchenbrust, Reis, Banane) darfst du übliche Durchschnittswerte nehmen. '+
-   'Fehlt eine Menge, nimm eine übliche Portion oder die Packungsgröße an. Höchstens 3 Suchen. Ruf zum Schluss immer das Werkzeug ergebnis auf; Mengenannahmen gehören in details.'+
-   (own.length?'\n\nGespeicherte Vorlagen des Nutzers – das sind SEINE Produkte und Portionen. Wenn etwas dazu passt, nimm diese Werte (oder ein Vielfaches davon) statt zu suchen:\n'+own.join('\n'):'')}
+   'Fehlt eine Menge, nimm eine übliche Portion oder die Packungsgröße an.'+
+   (tools?' Höchstens 3 Suchen. Ruf zum Schluss immer das Werkzeug ergebnis auf; Mengenannahmen gehören in details.':' Schreib Mengenannahmen in details.')+
+   (own.length?'\n\nGespeicherte Vorlagen des Nutzers – das sind SEINE Produkte und Portionen. Wenn etwas dazu passt, nimm diese Werte (oder ein Vielfaches davon):\n'+own.join('\n'):'')}
 function shrinkImg(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{const sc=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
     c.width=Math.max(1,Math.round(img.naturalWidth*sc));c.height=Math.max(1,Math.round(img.naturalHeight*sc));
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.82).split(',')[1])};
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Foto konnte nicht gelesen werden – nimm ein anderes.'))};img.src=url})}
+async function jpegBlob(file){const b=atob(await shrinkImg(file)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
 function kiErr(e){const s=e.status,m=String(e.message||'');
+  if(e.code==='not_granted'){smp=null;return'Du hast die KI hier nicht erlaubt.'}
+  if(e.code==='rate_limited')return'Zu viele Anfragen – warte kurz und versuch es nochmal.';
+  if(e.code==='na')return m;
   if(e.name==='AbortError')return'Das hat zu lange gedauert – versuch es nochmal.';
   if(s===401)return'Der KI-Schlüssel wird nicht akzeptiert – prüfe ihn in den Einstellungen.';
   if(s===429)return'Zu viele Anfragen – warte kurz und versuch es nochmal.';
@@ -355,12 +366,19 @@ async function runKI(){const txt=(F.ka||'').trim(),run=F;
   kiBusy=true;$('#kgo').disabled=true;$('#ka').blur();kiStatus('KI denkt nach …');
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
   let out=null,err=null;
-  try{const content=[];
+  try{
+   if(inClaude()){
+    if(!smp)throw Object.assign(new Error('Die KI ist hier gerade nicht verfügbar.'),{code:'na'});
+    const opts={modelTier:'quick',cache:false};
+    if(run.img){try{const lim=smp.limits?await smp.limits():null;if(lim&&lim.images)opts.images=[await jpegBlob(run.img)]}catch(x){}}
+    out=await smp.json(kiSystem(false)+'\n\nAntworte NUR mit JSON in genau dieser Form: {"name": "kurzer Name", "protein_g": Zahl, "kcal": Zahl, "details": "ein kurzer Satz"}\n\n'+(txt?'Das habe ich gegessen: '+txt:'Das habe ich gegessen (siehe Foto). Schätze Portion und Werte.'),opts);
+   }else{
+    const content=[];
     if(run.img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await shrinkImg(run.img)}});
     content.push({type:'text',text:txt?'Das habe ich gegessen: '+txt:'Das habe ich gegessen (siehe Foto). Schätze Portion und Werte.'});
     const msgs=[{role:'user',content}];
     for(let step=0;step<6&&!out;step++){
-      const res=await kiCall({model:KI_MODEL,max_tokens:1024,system:kiSystem(),tools:KI_TOOLS,messages:msgs},ctl.signal);
+      const res=await kiCall({model:KI_MODEL,max_tokens:1024,system:kiSystem(true),tools:KI_TOOLS,messages:msgs},ctl.signal);
       const blocks=res.content||[],uses=blocks.filter(b=>b.type==='tool_use'),fin=uses.find(u=>u.name==='ergebnis');
       if(fin){out=fin.input;break}
       if(!uses.length){const t=blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n'),m=t.match(/\{[\s\S]*\}/);
@@ -374,6 +392,7 @@ async function runKI(){const txt=(F.ka||'').trim(),run=F;
         catch(x){r='{"fehler":"Datenbank gerade nicht erreichbar – nimm übliche Durchschnittswerte."}'}
         results.push({type:'tool_result',tool_use_id:u.id,content:r})}
       msgs.push({role:'user',content:results});if(F===run)kiStatus('Rechnet …')}
+   }
     if(!out||isNaN(num(out.protein_g??out.protein)))throw new Error('noresult')}
   catch(e){err=e}
   finally{kiBusy=false;clearTimeout(tm)}
@@ -414,15 +433,17 @@ function delEdit(b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Wirklich lösc
   toast(o.n+' gelöscht',()=>{S[arr].splice(i,0,o);save()});if(kind==='tpl')openAdd()}
 
 /* ---------- Einstellungen & Backup ---------- */
+function KEYHTML(){return `<h3>KI-Assistent</h3>
+  <div class="card"><div class="row"><input id="kk" type="password" placeholder="${kiKey?'Gespeichert (…'+esc(kiKey.slice(-4))+')':'Claude-API-Schlüssel einfügen'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Claude-API-Schlüssel"></div></div>
+  <button class="btn sec" id="ks">${kiKey?'Neuen Schlüssel speichern':'Schlüssel speichern'}</button>${kiKey?'<button class="btn del" id="kx">Schlüssel entfernen</button>':''}
+  <p class="note" id="kmsg">Den Schlüssel erstellst du in der Claude Console: <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com/settings/keys</a>. Eine KI-Suche kostet meist weniger als 0,1 Cent. Der Schlüssel bleibt nur auf diesem Gerät und kommt nicht ins Backup.</p>`}
 function openSettings(){openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><b>Einstellungen</b><span class="ph"></span></div>
   <h3>Tagesziele</h3>
   <div class="card"><div class="row"><span>Protein</span><input id="gp" class="r" inputmode="decimal" value="${S.gp}"><span class="u">g</span></div>
   <div class="row"><span>Kalorien</span><input id="gk" class="r" inputmode="decimal" value="${S.gk}"><span class="u kc">kcal</span></div></div>
   <button class="btn" id="gs">Ziele sichern</button>
-  <h3>KI-Assistent</h3>
-  <div class="card"><div class="row"><input id="kk" type="password" placeholder="${kiKey?'Gespeichert (…'+esc(kiKey.slice(-4))+')':'Claude-API-Schlüssel einfügen'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Claude-API-Schlüssel"></div></div>
-  <button class="btn sec" id="ks">${kiKey?'Neuen Schlüssel speichern':'Schlüssel speichern'}</button>${kiKey?'<button class="btn del" id="kx">Schlüssel entfernen</button>':''}
-  <p class="note" id="kmsg">Den Schlüssel erstellst du in der Claude Console: <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com/settings/keys</a>. Eine KI-Suche kostet meist weniger als 0,1 Cent. Der Schlüssel bleibt nur auf diesem Gerät und kommt nicht ins Backup.</p>
+  ${inClaude()?`<h3>KI-Assistent</h3>
+  <p class="note">Hier in Claude ist die KI schon eingebaut – kein Schlüssel nötig. In deiner Homepage-App brauchst du dafür einen eigenen Claude-Schlüssel.</p>`:KEYHTML()}
   <h3>Datensicherung</h3>
   <p class="note">Deine Einträge liegen nur auf diesem Gerät. Exportiere ab und zu ein Backup (z. B. in „Dateien“) – damit kannst du auch alles auf ein anderes Gerät übertragen.</p>
   <button class="btn sec" id="bx">Backup exportieren</button>
@@ -433,7 +454,7 @@ async function exportData(){const txt=JSON.stringify(S),name='protein-backup-'+d
   try{const file=new File([txt],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Protein-Backup'});return}}
   catch(e){if(e&&e.name==='AbortError')return}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();
+  if(!inClaude())try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Backup gespeichert');return}catch(e){}
   try{await navigator.clipboard.writeText(txt);toast('Backup in die Zwischenablage kopiert');return}catch(e){}
   $('#pd').open=true;const ta=$('#bt');ta.value=txt;ta.select();toast('Backup-Text markiert – jetzt kopieren')}
@@ -513,7 +534,7 @@ LIST.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;con
   const open=d.x<-DEL_W/2;swSet(d.row,open?-DEL_W:0,true);swOpen=open?d.row:null});
 LIST.addEventListener('pointercancel',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
   if(d.dir==='h'){swSet(d.row,d.base,true);swOpen=d.base?d.row:null}});
-document.addEventListener('pointerdown',e=>{if(swOpen&&!swOpen.contains(e.target))swClose()},true);
+document.addEventListener('pointerdown',e=>{if(swOpen&&!swOpen.contains(e.target)){swClose();swJust=true;setTimeout(()=>{swJust=false},400)}},true);
 window.addEventListener('scroll',()=>{if(swOpen&&!drag)swClose()},{passive:true});
 function delEntry(row){const o=S.entries.find(x=>x.id===row.dataset.e);if(!o)return;swOpen=null;
   const done=()=>{const i=S.entries.indexOf(o);if(i<0)return;S.entries.splice(i,1);save();toast(o.n+' gelöscht',()=>{S.entries.splice(Math.min(i,S.entries.length),0,o);save()})};
@@ -530,7 +551,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeS()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;
   const t=dkey(new Date());if(t!==today){if(day===today)day=t;today=t;render()}});
 render();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!inClaude())navigator.serviceWorker.register('sw.js').catch(()=>{});
+initClaude();window.addEventListener('load',initClaude);setTimeout(initClaude,600);
 }
 </script>
 </body>
