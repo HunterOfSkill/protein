@@ -92,12 +92,15 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .sbtn:disabled{background:var(--dis)}
 .kist{color:var(--mute);font-size:14px;padding:10px 0;border-bottom:1px solid var(--line)}
 #fres .item{padding:12px 0;min-height:52px}#fres .nm{font-size:16px}#fres .val{font-size:17px}
-.row textarea{resize:vertical;min-height:64px;line-height:1.35}
-.photo{display:inline-flex;align-items:center;gap:8px;color:var(--or);min-height:44px;cursor:pointer}
+.row textarea{resize:vertical;min-height:84px;line-height:1.35}
+.photo{display:inline-flex;align-items:center;gap:8px;color:var(--or);min-height:44px;cursor:pointer;white-space:nowrap}
 .photo input{display:none}.photo svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
 .sub{font-size:13px;color:var(--mute);padding:16px 0 0}
 .kicta{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
 .kicta b{color:var(--ink);font-weight:600}
+.kprev{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.kprev img{width:88px;height:88px;object-fit:cover;border-radius:14px;flex:none;background:var(--fill)}
+.kprev button{color:var(--red);font-size:16px;min-height:44px}
 .ksel{border:0;background:none;color:var(--or);font-size:17px;font-weight:600;min-height:44px;text-align:right;cursor:pointer;max-width:60%}.kicta button{color:var(--or);font-weight:600;min-height:44px;flex:none;font-size:16px}
 .note a{color:var(--or)}
 .res{text-align:center;color:var(--mute);min-height:24px;margin:4px 0}.res b{color:var(--ink)}.res em{font-style:normal;color:var(--kc);font-weight:600}
@@ -199,7 +202,7 @@ const provSel=id=>`<select id="${id}" class="ksel" aria-label="KI für die Suche
 const inClaude=()=>!!(window.claude&&typeof window.claude.use==='function');
 let smp=null,smpAsked=false;
 function initClaude(){if(smpAsked||!inClaude())return;smpAsked=true;window.claude.use('sample').then(s=>{smp=s||null}).catch(()=>{})}
-const kiOn=()=>inClaude()?!!smp:!!curKey();
+const kiOn=()=>inClaude()?(!!smp&&KI.prov==='claude'):!!curKey();
 
 function save(){S.savedAt=Date.now();let ok=true;
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){ok=false}
@@ -234,7 +237,7 @@ function hideT(){$('#toast').classList.remove('on')}
 
 const P=$('#panel'),OV=$('#ov');
 function openS(h){delete P.dataset.tab;P.innerHTML=h;OV.classList.add('open');P.scrollTop=0}
-function closeS(){OV.classList.remove('open');P.innerHTML='';delete P.dataset.tab}
+function closeS(){if(F&&F.imgUrl){try{URL.revokeObjectURL(F.imgUrl)}catch(e){}F.imgUrl=null}OV.classList.remove('open');P.innerHTML='';delete P.dataset.tab}
 OV.addEventListener('click',e=>{if(e.target===OV||e.target.closest('[data-x]'))closeS()});
 
 function addEntry(n,p,k,t){const e={id:uid(),n:n||'Protein',p,k,t};S.entries.push(e);save();return e}
@@ -265,11 +268,12 @@ function setTab(t){F.tab=t;P.dataset.tab=t;
   $('#calc').innerHTML=t==='protein'?inp('fp','Protein','Gramm')+inp('fk','Kalorien','kcal',1)
    :t==='prozent'?inp('fm','Menge','g')+inp('fpp','Protein pro 100 g','g')+inp('fkp','kcal pro 100 g','kcal',1)
    :t==='anzahl'?inp('fa','Anzahl','Stück')+inp('fps','Protein pro Stück','g')+inp('fks','kcal pro Stück','kcal',1)
-   :(inClaude()?'':`<div class="row"><span>KI für die Suche</span><span class="sp"></span>${provSel('kpt')}</div>`)
-   +(kiOn()?`<div class="row"><textarea id="ka" rows="2" placeholder="Was hast du gegessen? z. B. 250 g Magerquark mit Banane und 2 Harzer" aria-label="Mahlzeit für die KI beschreiben">${esc(F.ka||'')}</textarea></div>
-     <div class="row"><label class="photo">${ic('cam')}<span id="kin">${F.img?'Foto gewählt':'Foto'}</span><input type="file" accept="image/*" id="kif"></label><span class="sp"></span><button class="sbtn" id="kgo">KI suchen lassen</button></div>
+   :`<div class="row"><span>KI für die Suche</span><span class="sp"></span>${provSel('kpt')}</div>`
+   +(kiOn()?`<div class="row"><textarea id="ka" rows="3" placeholder="Was hast du gegessen? z. B. 250 g Magerquark mit Banane und 2 Harzer" aria-label="Mahlzeit für die KI beschreiben">${esc(F.ka||'')}</textarea></div>
+     ${F.imgUrl?`<div class="kprev"><img src="${esc(F.imgUrl)}" alt="Gewähltes Foto"><span class="sp"></span><button id="kix">Foto entfernen</button></div>`:''}
+     <div class="row"><label class="photo">${ic('cam')}<span id="kin">${F.img?'Anderes Foto':'Foto'}</span><input type="file" accept="image/*" id="kif"></label><span class="sp"></span><button class="sbtn" id="kgo">KI suchen lassen</button></div>
      <div class="kist" id="kst">${inClaude()?'Die KI kennt deine Vorlagen und rechnet Protein und kcal für deine Menge aus.':esc(PROV[KI.prov].name)+' kennt deine Vorlagen, sucht passende Produkte und rechnet Protein und kcal für deine Menge aus.'}</div>`
-     :inClaude()?`<div class="kist">Die KI ist hier gerade nicht verfügbar.</div>`
+     :inClaude()?(smp&&KI.prov!=='claude'?`<div class="kicta"><span><b>${esc(PROV[KI.prov].name)}</b> funktioniert nur in deiner Homepage-App. Hier in Claude sucht Claude für dich.</span><button id="kclaude">Claude nehmen</button></div>`:`<div class="kist">Die KI ist hier gerade nicht verfügbar.</div>`)
      :`<div class="kicta"><span>Für <b>${esc(PROV[KI.prov].name)}</b> brauchst du einen eigenen Schlüssel. Dann beschreibst oder fotografierst du dein Essen und die KI sucht die Werte.</span><button id="kset">Einrichten</button></div>`)
      +(inClaude()?`<div class="kist">Die Lebensmittel-Datenbank gibt es in deiner Homepage-App.</div>`
      :`${kiOn()?'<div class="sub">Oder selbst in der Datenbank suchen</div>':''}<div class="row"><input id="fq" type="search" enterkeyhint="search" placeholder="z. B. Magerquark, Harzer" value="${esc(F.fq)}" autocomplete="off" aria-label="Lebensmittel suchen"><button class="sbtn" id="fgo">Suchen</button></div>
@@ -538,7 +542,7 @@ P.addEventListener('change',e=>{const t=e.target;
   if(t.id==='vs'){vSort=t.value;renderV()}
   else if(t.id==='kp'&&PROV[t.value]){KI.prov=t.value;kiStore();renderKI()}
   else if(t.id==='kpt'&&PROV[t.value]){KI.prov=t.value;kiStore();setTab('food')}
-  else if(t.id==='kif'){F.img=(t.files&&t.files[0])||null;const s=$('#kin');if(s)s.textContent=F.img?'Foto gewählt':'Foto'}
+  else if(t.id==='kif'){const f=t.files&&t.files[0];if(f){if(F.imgUrl)URL.revokeObjectURL(F.imgUrl);F.img=f;try{F.imgUrl=URL.createObjectURL(f)}catch(x){F.imgUrl=null}setTab('food')}}
   else if(t.id==='bi'&&t.files&&t.files[0]){t.files[0].text().then(importData).catch(()=>toast('Datei konnte nicht gelesen werden.'))}});
 P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();searchFood()}});
 P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -546,6 +550,8 @@ P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   else if(t.id==='sb'||t.id==='okb')saveAdd();
   else if(t.id==='fgo')searchFood();
   else if(t.id==='kgo')runKI();
+  else if(t.id==='kix'){if(F.imgUrl)URL.revokeObjectURL(F.imgUrl);F.img=null;F.imgUrl=null;setTab('food')}
+  else if(t.id==='kclaude'){KI.prov='claude';kiStore();setTab('food')}
   else if(t.id==='kset')openSettings();
   else if(t.id==='ks')saveKey();
   else if(t.id==='kx'){delete KI.keys[KI.prov];kiStore();renderKI();toast('Schlüssel für '+PROV[KI.prov].name+' entfernt')}
