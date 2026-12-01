@@ -63,6 +63,7 @@ h1{font-size:34px;line-height:1.1;margin:18px 0 12px;font-weight:800;letter-spac
 .warn{background:#f0952e22;border:1px solid #f0952e66;border-radius:12px;padding:10px 12px;font-size:15px;margin:0 0 12px}
 .search{width:100%;border:1px solid var(--gb);background:var(--fill);border-radius:14px;padding:10px 14px;font-size:16px;min-height:44px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .card{background:var(--card);border-radius:var(--rad);padding:4px 20px;margin:14px 0;border:1px solid var(--gb);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--shadow)}
+.card#sum{cursor:pointer}
 .goal{display:flex;gap:10px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
 .goal b{font-weight:600}.goal span{color:var(--mute)}.goal button{margin-left:auto;color:var(--or);min-height:32px}
 .ringbox{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:18px auto 8px}
@@ -144,6 +145,11 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .kprev button{color:var(--red);font-size:16px;min-height:44px}
 .ksel{border:0;background:none;color:var(--or);font-size:17px;font-weight:600;min-height:44px;text-align:right;cursor:pointer;max-width:60%}.kicta button{color:var(--or);font-weight:600;min-height:44px;flex:none;font-size:16px}
 .note a{color:var(--or)}
+.row.lnk{width:100%;text-align:left;border-bottom:0}
+.seg.sex{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;min-width:150px}
+.bmr .row{justify-content:space-between}.bmr b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bmr .tot b{color:var(--or);font-size:22px}
+#bmrc .ksel{max-width:62%;font-size:16px}
 .res{text-align:center;color:var(--mute);min-height:24px;margin:4px 0}.res b{color:var(--ink)}.res em{font-style:normal;color:var(--kc);font-weight:600}
 .btn{display:block;width:100%;text-align:center;background:var(--addbg);color:var(--onacc);font-weight:600;border-radius:99px;padding:15px;min-height:52px;margin:8px 0;cursor:pointer}
 .btn.sec{background:var(--card);color:var(--or);border:1px solid var(--gb)}.btn.del{background:var(--card);color:var(--red);border:1px solid var(--gb)}
@@ -608,13 +614,40 @@ function KEYHTML(){const P0=PROV[KI.prov],k=curKey();return `<h3>KI-Assistent</h
   <button class="btn sec" id="ks">${k?'Neuen Schlüssel speichern':'Schlüssel speichern'}</button>${k?'<button class="btn del" id="kx">Schlüssel entfernen</button>':''}
   <p class="note" id="kmsg">Den Schlüssel für ${esc(P0.name)} erstellst du hier: <a href="${P0.url}" target="_blank" rel="noopener">${P0.site}</a>. ${P0.extra} Jede KI hat ihren eigenen Schlüssel. Sie bleiben nur auf diesem Gerät und kommen nicht ins Backup; deine Beschreibung und Fotos gehen nur an die gewählte KI.</p>`}
 function renderKI(){const x=$('#kisec');if(x)x.innerHTML=KEYHTML()}
+/* ---------- Tagesziele + Kalorienrechner (Mifflin-St-Jeor) ---------- */
+const PAL=[[1.2,'Kaum aktiv (Büro)'],[1.375,'Leicht aktiv (1–3×/Woche)'],[1.55,'Mäßig aktiv (3–5×/Woche)'],[1.725,'Sehr aktiv (6–7×/Woche)'],[1.9,'Extrem aktiv (Sport + Job)']];
+const GOALS=[[-500,'Abnehmen (−500 kcal)'],[0,'Gewicht halten'],[300,'Muskelaufbau (+300 kcal)']];
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function openGoals(){const B=S.body||(S.body={sex:'m',age:'',h:'',w:'',pal:1.55,goal:0});
+  const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${k}"${+k===+v?' selected':''}>${l}</option>`).join('');
+  openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><b>Tagesziele</b><span class="ph"></span></div>
+  <div class="card"><div class="row"><span>Protein</span><input id="gp" class="r" inputmode="decimal" value="${S.gp}" aria-label="Proteinziel"><span class="u">g</span></div>
+  <div class="row"><span>Kalorien</span><input id="gk" class="r" inputmode="decimal" value="${S.gk}" aria-label="Kalorienziel"><span class="u kc">kcal</span></div></div>
+  <button class="btn" id="gs">Ziele sichern</button>
+  <h3>Kalorienrechner</h3>
+  <div class="card" id="bmrc">
+   <div class="row"><span>Geschlecht</span><span class="sp"></span><span class="seg sex"><button data-sex="m" aria-pressed="${B.sex!=='f'}">Mann</button><button data-sex="f" aria-pressed="${B.sex==='f'}">Frau</button></span></div>
+   <div class="row"><span>Alter</span><input id="bage" class="r" inputmode="numeric" value="${esc(B.age)}" placeholder="–" aria-label="Alter"><span class="u">Jahre</span></div>
+   <div class="row"><span>Größe</span><input id="bh" class="r" inputmode="decimal" value="${esc(B.h)}" placeholder="–" aria-label="Größe"><span class="u">cm</span></div>
+   <div class="row"><span>Gewicht</span><input id="bw" class="r" inputmode="decimal" value="${esc(B.w)}" placeholder="–" aria-label="Gewicht"><span class="u">kg</span></div>
+   <div class="row"><span>Aktivität</span><span class="sp"></span><select id="bpal" class="ksel" aria-label="Aktivität">${opt(PAL,B.pal)}</select></div>
+   <div class="row"><span>Ziel</span><span class="sp"></span><select id="bgoal" class="ksel" aria-label="Ziel">${opt(GOALS,B.goal)}</select></div>
+  </div>
+  <div class="card bmr"><div class="row"><span>Grundumsatz</span><b id="r1">–</b></div><div class="row"><span>Gesamtbedarf am Tag</span><b id="r2">–</b></div><div class="row tot"><span>Dein Kalorienziel</span><b id="r3">–</b></div></div>
+  <button class="btn sec" id="bapply">Als Kalorienziel übernehmen</button>
+  <p class="note">Grundumsatz = was dein Körper in Ruhe verbraucht. Gesamtbedarf = Grundumsatz × Aktivität. Berechnung nach Mifflin-St-Jeor – ein Richtwert, kein medizinischer Rat.</p>`);
+  calcBMR()}
+function calcBMR(){const B=S.body;if(!B||!$('#r1'))return null;
+  B.age=($('#bage').value||'').trim();B.h=($('#bh').value||'').trim();B.w=($('#bw').value||'').trim();B.pal=+$('#bpal').value;B.goal=+$('#bgoal').value;store();
+  const a=num(B.age),h=num(B.h),w=num(B.w),ok=a>=14&&a<=100&&h>=120&&h<=230&&w>=35&&w<=250;
+  const bmr=ok?10*w+6.25*h-5*a+(B.sex==='f'?-161:5):0,tdee=bmr*B.pal,target=Math.round((tdee+B.goal)/10)*10;
+  $('#r1').textContent=ok?f0(bmr)+' kcal':'–';$('#r2').textContent=ok?f0(Math.round(tdee/10)*10)+' kcal':'–';$('#r3').textContent=ok?f0(target)+' kcal':'–';
+  $('#bapply').classList.toggle('off',!ok);return ok?target:null}
 function openSettings(){openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><b>Einstellungen</b><span class="ph"></span></div>
   <h3>Design</h3>
   <div class="skins">${SKINS.map(([k,n])=>`<button class="skin" data-pick="${k}" aria-pressed="${k===skin}"><i class="s-${k}"></i>${n}</button>`).join('')}</div>
   <h3>Tagesziele</h3>
-  <div class="card"><div class="row"><span>Protein</span><input id="gp" class="r" inputmode="decimal" value="${S.gp}"><span class="u">g</span></div>
-  <div class="row"><span>Kalorien</span><input id="gk" class="r" inputmode="decimal" value="${S.gk}"><span class="u kc">kcal</span></div></div>
-  <button class="btn" id="gs">Ziele sichern</button>
+  <div class="card"><button class="row lnk" id="ogo"><span>${f0(S.gp)} g Protein · ${f0(S.gk)} kcal</span><span class="sp"></span><span class="u kc">Ändern ›</span></button></div>
   ${inClaude()?`<h3>KI-Assistent</h3>
   <p class="note">Hier in Claude ist die KI (Claude) schon eingebaut – kein Schlüssel nötig. ChatGPT oder Gemini kannst du in deiner Homepage-App auswählen.</p>`:'<div id="kisec">'+KEYHTML()+'</div>'}
   <h3>Datensicherung</h3>
@@ -637,7 +670,9 @@ function importData(txt){let d;try{d=JSON.parse(txt)}catch(e){}
   const old=S;
   S={gp:num(d.gp)>0?Math.round(num(d.gp)):old.gp,gk:num(d.gk)>0?Math.round(num(d.gk)):old.gk,
     entries:d.entries.filter(x=>okT(x)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.t)).map(x=>({id:String(x.id||uid()),n:x.n.slice(0,80),p:+x.p,k:+x.k,t:x.t})),
-    tpl:d.tpl.filter(okT).map(x=>({id:String(x.id||uid()),n:x.n.slice(0,80),p:+x.p,k:+x.k,u:+x.u||0,c:+x.c||0}))};
+    tpl:d.tpl.filter(okT).map(x=>({id:String(x.id||uid()),n:x.n.slice(0,80),p:+x.p,k:+x.k,u:+x.u||0,c:+x.c||0})),
+    fix1:1,vsort:['freq','new','name','p','own'].includes(d.vsort)?d.vsort:old.vsort,
+    body:d.body&&typeof d.body==='object'?{sex:d.body.sex==='f'?'f':'m',age:String(d.body.age??'').slice(0,4),h:String(d.body.h??'').slice(0,6),w:String(d.body.w??'').slice(0,6),pal:+d.body.pal||1.55,goal:+d.body.goal||0}:old.body};
   closeS();save();toast('Backup geladen: '+S.entries.length+' Einträge',()=>{S=old;save()})}
 
 /* ---------- Statistik ---------- */
@@ -653,6 +688,7 @@ P.addEventListener('input',e=>{const t=e.target;if(!t.id||t.id==='bi'||t.id==='b
   if(t.id==='fv')F.fv=t.checked;else F[t.id]=t.value;
   if($('#sb'))upd()});
 for(const ev of ['change','keyup','focusout'])P.addEventListener(ev,()=>{if($('#sb'))upd()});
+for(const ev of ['input','change'])P.addEventListener(ev,e=>{if($('#bmrc')&&e.target.closest&&e.target.closest('#bmrc'))calcBMR()});
 P.addEventListener('change',e=>{const t=e.target;
   if(t.id==='vs'){vSort=t.value;S.vsort=vSort;save();renderV()}
   else if(t.id==='kp'&&PROV[t.value]){KI.prov=t.value;kiStore();renderKI()}
@@ -664,6 +700,9 @@ P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.classList.contains('sw-del')){const r=t.closest('.sw-row');if(r&&r.dataset.v)delTpl(r);return}
   if(e.target.closest('.grip')||reJust)return;
   if(t.classList.contains('sw-fg')){if(swJust)return;if(swOpen){swClose();return}}
+  if(t.dataset.sex){S.body.sex=t.dataset.sex;P.querySelectorAll('[data-sex]').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));calcBMR();return}
+  if(t.id==='bapply'){const v=calcBMR();if(!v){toast('Bitte Alter, Größe und Gewicht eingeben.');return}S.gk=v;$('#gk').value=v;save();toast('Kalorienziel: '+f0(v)+' kcal übernommen');return}
+  if(t.id==='ogo'){openGoals();return}
   if(t.dataset.pick){setSkin(t.dataset.pick);P.querySelectorAll('.skin').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pick===skin)))}
   else if(t.dataset.tab)setTab(t.dataset.tab);
   else if(t.id==='sb'||t.id==='okb')saveAdd();
@@ -694,7 +733,7 @@ $('#prev').onclick=()=>{const d=new Date(day+'T12:00');d.setDate(d.getDate()-1);
 $('#next').onclick=()=>{const d=new Date(day+'T12:00');d.setDate(d.getDate()+1);setDay(dkey(d))};
 $('#today').onclick=$('#dlbl').onclick=()=>setDay(dkey(new Date()));
 $('#q').addEventListener('input',e=>{q=e.target.value;render()});
-$('#sum').addEventListener('click',e=>{if(e.target.id==='eg')openSettings()});
+$('#sum').addEventListener('click',()=>openGoals());
 /* Nach links wischen: Mülleimer erscheint, antippen löscht (mit Rückgängig) */
 const LIST=$('#list'),DEL_W=84;
 function swSet(row,x,anim){const fg=row.querySelector('.sw-fg'),del=row.querySelector('.sw-del');if(!fg||!del)return;
