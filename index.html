@@ -140,7 +140,8 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .btn.sec{background:var(--card);color:var(--or);border:1px solid var(--gb)}.btn.del{background:var(--card);color:var(--red);border:1px solid var(--gb)}
 .btn input[type=file]{display:none}
 .vhead{display:flex;align-items:center;gap:8px;margin:22px 4px 0}.vhead span{font-size:20px;font-weight:600;color:var(--mute);flex:1}
-.vhead select{border:0;background:none;color:var(--or);font-size:16px;min-height:44px;max-width:52%}.vhead button{color:var(--or);font-size:16px;min-height:44px}
+.vhead select{border:0;background:none;color:var(--or);font-size:16px;min-height:44px;max-width:52%}.vhead button{color:var(--or);font-size:16px;min-height:44px}.vhead button.on{background:var(--addbg);color:var(--onacc);border-radius:99px;padding:0 16px;min-height:36px;font-weight:700}
+.vedit{box-shadow:0 0 0 2px var(--or),var(--shadow)}
 .paste{margin:8px 0}.paste summary{color:var(--or);min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none}
 .paste summary::-webkit-details-marker{display:none}
 .paste textarea{width:100%;min-height:110px;border:0;border-radius:16px;background:var(--card);padding:12px;font-size:16px;resize:vertical}
@@ -302,9 +303,9 @@ function toast(m,undo){$('#tm').textContent=m;const b=$('#tu');b.hidden=!undo;b.
 function hideT(){$('#toast').classList.remove('on')}
 
 const P=$('#panel'),OV=$('#ov');
-function openS(h){delete P.dataset.tab;P.innerHTML=h;OV.classList.add('open');P.scrollTop=0}
+function openS(h){delete P.dataset.tab;delete P.dataset.kind;P.innerHTML=h;OV.classList.add('open');P.scrollTop=0}
 function closeS(){if(F&&F.imgUrl){try{URL.revokeObjectURL(F.imgUrl)}catch(e){}F.imgUrl=null}OV.classList.remove('open');P.innerHTML='';delete P.dataset.tab}
-OV.addEventListener('click',e=>{if(e.target===OV||e.target.closest('[data-x]'))closeS()});
+OV.addEventListener('click',e=>{if(e.target===OV||e.target.closest('[data-x]')){const back=P.dataset.kind==='tpledit';closeS();if(back)openAdd(undefined,true)}});
 
 function addEntry(n,p,k,t){const e={id:uid(),n:n||'Protein',p,k,t};S.entries.push(e);save();return e}
 function undoAdd(e){return()=>{S.entries=S.entries.filter(x=>x!==e);save()}}
@@ -312,7 +313,8 @@ function afterAdd(e,msg,undo){closeS();if(e.t.slice(0,10)!==day)setDay(e.t.slice
 
 /* ---------- Hinzufügen ---------- */
 const tabs=()=>[['protein','Protein'],['prozent','Prozent'],['anzahl','Anzahl'],['food',inClaude()?(smp?'KI':'Suche'):'KI']];
-function openAdd(tab){
+function openAdd(tab,keepEdit){
+  if(!keepEdit)vEdit=false;
   F={tab:'protein',fd:day,ft:hm(new Date()),fn:'',fv:false,fq:'',ka:'',img:null};
   openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><button class="rbtn ok off" id="okb" aria-label="Sichern">${ic('ok')}</button></div>
   <div class="seg" id="seg"></div>
@@ -323,9 +325,9 @@ function openAdd(tab){
   <div class="res cm" id="res"></div>
   <button class="btn cm off" id="sb">Protein sichern</button>
   <button class="btn sec cm" id="svt" hidden>Nur als Vorlage sichern</button>
-  <div class="vhead"><span>Vorlagen</span><select id="vs" aria-label="Sortierung"><option value="freq">Häufig benutzt</option><option value="new">Neueste</option><option value="name">Name</option><option value="p">Meiste Protein</option></select><button id="ve">${vEdit?'Fertig':'Bearbeiten'}</button></div>
+  <div class="vhead"><span>Vorlagen</span><select id="vs" aria-label="Sortierung"><option value="freq">Häufig benutzt</option><option value="new">Neueste</option><option value="name">Name</option><option value="p">Meiste Protein</option></select><button id="ve" class="${vEdit?'on':''}">${vEdit?'Fertig':'Bearbeiten'}</button></div>
   <div class="card swl" id="vl"></div>
-  <p class="note">Antippen trägt eine Vorlage sofort ein. Nach links wischen löscht sie, unter „Bearbeiten“ kannst du sie ändern.</p>`);
+  <p class="note" id="vnote"></p>`);
   $('#vs').value=vSort;setTab(tab||'protein');renderV();
   if(tab==='food'){const f=$(kiOn()?'#ka':'#fq');if(f)f.focus()}
 }
@@ -374,6 +376,8 @@ function saveTplOnly(){syncF();const{p,k}=calc();
   toast(n+' als Vorlage gespeichert',()=>{S.tpl=S.tpl.filter(y=>y!==v);save();renderV()})}
 function renderV(){const V=S.tpl.slice().sort(vSort==='name'?(a,b)=>a.n.localeCompare(b.n,'de'):vSort==='new'?(a,b)=>b.c-a.c:vSort==='p'?(a,b)=>b.p-a.p:(a,b)=>b.u-a.u);
   if(swOpen&&$('#vl')&&$('#vl').contains(swOpen))swOpen=null;
+  const vn=$('#vnote');if(vn)vn.textContent=vEdit?'Bearbeiten-Modus: Antippen öffnet die Vorlage zum Ändern. Tippe oben auf „Fertig“, um Vorlagen wieder direkt einzutragen.':'Antippen trägt eine Vorlage sofort ein. Nach links wischen löscht sie, unter „Bearbeiten“ kannst du sie ändern.';
+  const vl=$('#vl');if(vl)vl.classList.toggle('vedit',vEdit);
   $('#vl').innerHTML=V.length?V.map(v=>`<div class="sw-row" data-v="${esc(v.id)}"><button class="sw-del" tabindex="-1" aria-label="Vorlage ${esc(v.n)} löschen">${TRASH}</button><button class="item sw-fg" data-v="${esc(v.id)}"><span class="nm">${esc(v.n)}${vEdit?'<small>Tippen zum Bearbeiten</small>':''}</span><span class="val">${f1(v.p)} g<small>${f0(v.k)} kcal</small></span></button></div>`).join(''):'<div class="empty">Noch keine Vorlagen.</div>'}
 
 /* ---------- Lebensmittel-Suche (Open Food Facts) ---------- */
@@ -556,6 +560,7 @@ async function saveKey(){const prov=KI.prov,P0=PROV[prov],v=($('#kk').value||'')
 /* ---------- Bearbeiten ---------- */
 let E=null;
 function openEdit(kind,o){E={kind,o};const isE=kind==='entry';const[d,h]=isE?o.t.split('T'):['',''];
+  setTimeout(()=>{if(!isE&&E&&E.o===o)P.dataset.kind='tpledit'},0);
   openS(`<div class="sh-head"><button class="rbtn" data-x aria-label="Schließen">${ic('x')}</button><b>${isE?'Eintrag':'Vorlage'} bearbeiten</b><span class="ph"></span></div>
   <div class="card"><div class="row"><input id="ep" inputmode="decimal" value="${esc(inp1(o.p))}" placeholder="Protein"><span class="u">Gramm</span></div>
   <div class="row"><input id="ek" inputmode="decimal" value="${esc(o.k)}" placeholder="Kalorien"><span class="u kc">kcal</span></div>
@@ -565,10 +570,10 @@ function openEdit(kind,o){E={kind,o};const isE=kind==='entry';const[d,h]=isE?o.t
 function saveEdit(){const o=E.o,p=num($('#ep').value),k=num($('#ek').value);if(!(p>=0))return;
   o.p=Math.round(p*10)/10;o.k=isNaN(k)?0:Math.round(k);o.n=$('#en').value.trim()||o.n;
   if(E.kind==='entry'){const d=$('#edd').value,h=$('#edt').value;if(d&&h)o.t=d+'T'+h}
-  const kind=E.kind;closeS();save();if(kind==='tpl')openAdd()}
+  const kind=E.kind;closeS();save();if(kind==='tpl')openAdd(undefined,true)}
 function delEdit(b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Wirklich löschen?';return}
   const{kind,o}=E,arr=kind==='entry'?'entries':'tpl',i=S[arr].indexOf(o);if(i<0)return;S[arr].splice(i,1);closeS();save();
-  toast(o.n+' gelöscht',()=>{S[arr].splice(i,0,o);save()});if(kind==='tpl')openAdd()}
+  toast(o.n+' gelöscht',()=>{S[arr].splice(i,0,o);save()});if(kind==='tpl')openAdd(undefined,true)}
 
 /* ---------- Einstellungen & Backup ---------- */
 function KEYHTML(){const P0=PROV[KI.prov],k=curKey();return `<h3>KI-Assistent</h3>
@@ -644,7 +649,7 @@ P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   else if(t.id==='ks')saveKey();
   else if(t.id==='kx'){delete KI.keys[KI.prov];kiStore();renderKI();toast('Schlüssel für '+PROV[KI.prov].name+' entfernt')}
   else if(t.dataset.f)pickFood(+t.dataset.f);
-  else if(t.id==='ve'){vEdit=!vEdit;t.textContent=vEdit?'Fertig':'Bearbeiten';renderV()}
+  else if(t.id==='ve'){vEdit=!vEdit;t.textContent=vEdit?'Fertig':'Bearbeiten';t.classList.toggle('on',vEdit);renderV()}
   else if(t.dataset.v){const v=S.tpl.find(x=>x.id===t.dataset.v);if(!v)return;
     if(vEdit)openEdit('tpl',v);
     else{v.u++;const e=addEntry(v.n,v.p,v.k,(F.fd||day)+'T'+(F.ft||hm(new Date())));afterAdd(e,v.n+' eingetragen',()=>{v.u--;undoAdd(e)()})}}
