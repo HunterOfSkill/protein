@@ -76,17 +76,15 @@ h1{font-size:34px;line-height:1.1;margin:18px 0 12px;font-weight:800;letter-spac
 .bar .h{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;gap:0 8px}.bar .h span{white-space:nowrap}.bar .h span:last-child{color:var(--mute);margin-left:auto}
 .bar .t{height:8px;background:var(--fill);border-radius:9px;margin-top:6px;overflow:hidden}
 .bar .t i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g1),var(--g2));transition:width .9s cubic-bezier(.2,.8,.2,1)}
-/* Protein-Leiste: Flüssigkeit mit Wellen, als würde sie gerade gefüllt */
-.bar.p .t{height:14px}
-.bar.p .t i{position:relative;overflow:hidden}
-.bar.p .t i::before,.bar.p .t i::after{content:"";position:absolute;inset:0;background-repeat:repeat-x;pointer-events:none}
-.bar.p .t i::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Cpath d='M0 9 Q12 4 24 9 T48 9 V16 H0Z' fill='white' fill-opacity='.3'/%3E%3C/svg%3E");background-size:48px 100%;animation:wv1 1.5s linear infinite}
-.bar.p .t i::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 10 Q16 6 32 10 T64 10 V16 H0Z' fill='white' fill-opacity='.18'/%3E%3C/svg%3E");background-size:64px 100%;animation:wv2 2.3s linear infinite}
-.bar.p .t i b{position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:shine 2.8s ease-in-out infinite;will-change:transform}
-@keyframes wv1{to{background-position:48px 0}}
-@keyframes wv2{to{background-position:-64px 0}}
-@keyframes shine{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
-@media (prefers-reduced-motion:reduce){.bar.p .t i::before,.bar.p .t i::after,.bar.p .t i b{animation:none}.bar.p .t i b{display:none}}
+/* Protein-Ring: Wellen fließen im gefüllten Teil, ein Glanz läuft mit */
+.pw path{fill:none;transform-box:view-box;transform-origin:120px 120px}
+.pw .w1{stroke:rgba(255,255,255,.38);stroke-width:7;animation:spin 7s linear infinite}
+.pw .w2{stroke:rgba(255,255,255,.2);stroke-width:11;animation:spin 11s linear infinite reverse}
+.pw .sh{fill:none;stroke:rgba(255,255,255,.5);stroke-width:20;stroke-linecap:round;stroke-dasharray:24 604;animation:run 3.4s linear infinite}
+.parc{transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes run{from{stroke-dashoffset:628}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.pw .w1,.pw .w2,.pw .sh{animation:none}.pw .sh{display:none}.parc{transition:none}}
 .bar.k .t i{background:var(--kc)}
 h2{font-size:17px;color:var(--mute);font-weight:600;margin:24px 4px 0}
 h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
@@ -290,20 +288,25 @@ function save(){S.savedAt=Date.now();let ok=true;
 function setDay(d){day=d;render()}
 
 /* ---------- Startseite ---------- */
+const parc=(len,C,extra)=>`<circle class="parc" cx="120" cy="120" r="100" fill="none" stroke-width="20" stroke-linecap="round" style="stroke-dasharray:${len} ${C}" transform="rotate(-90 120 120)" ${extra}/>`;
+const wavePath=(R,A,k,ph)=>{let d='';for(let i=0;i<=180;i++){const t=i/180*2*Math.PI,r=R+A*Math.sin(k*t+ph);d+=(i?'L':'M')+(120+r*Math.cos(t)).toFixed(2)+' '+(120+r*Math.sin(t)).toFixed(2)}return d+'Z'};
+const WV1=wavePath(100,4.5,9,0),WV2=wavePath(100,5.5,6,1);
 function totals(k){let p=0,c=0;for(const e of S.entries)if(e.t.slice(0,10)===k){p+=e.p;c+=e.k}return{p,c}}
 function render(){
   $('#dlbl').textContent=dlabel(day);$('#today').hidden=day===dkey(new Date());
   const{p,c}=totals(day),fp=Math.min(p/S.gp,1),fk=Math.min(c/S.gk,1),C1=2*Math.PI*100,C2=2*Math.PI*74;
   $('#sum').innerHTML=`<div class="goal"><b>Ziel</b><span>${f0(S.gp)} g · ${f0(S.gk)} kcal</span><button id="eg">Bearbeiten</button></div>
-  <div class="ringbox"><svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="gr" x1="1" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient></defs>
-  <circle class="trk" cx="120" cy="120" r="100" stroke-width="20"/>${fp>0?`<circle cx="120" cy="120" r="100" fill="none" stroke="url(#gr)" stroke-width="20" stroke-linecap="round" stroke-dasharray="${fp*C1} ${C1}" transform="rotate(-90 120 120)"/>`:''}
+  <div class="ringbox"><svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="gr" x1="1" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient>${fp>0?`<mask id="pm" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">${parc(fp*C1,C1,'stroke="white"')}</mask>`:''}</defs>
+  <circle class="trk" cx="120" cy="120" r="100" stroke-width="20"/>${fp>0?parc(fp*C1,C1,'stroke="url(#gr)"')+`<g mask="url(#pm)" class="pw"><path class="w1" d="${WV1}"/><path class="w2" d="${WV2}"/><circle class="sh" cx="120" cy="120" r="100" transform="rotate(-90 120 120)"/></g>`:''}
   <circle class="trk" cx="120" cy="120" r="74" stroke-width="9"/>${fk>0?`<circle cx="120" cy="120" r="74" fill="none" style="stroke:var(--kc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${fk*C2} ${C2}" transform="rotate(-90 120 120)"/>`:''}</svg>
   <div class="ctr"><div class="pc">${f0(p/S.gp*100)} %</div><div class="big">${f1(p)} g</div><div class="lb">Aufgenommen</div><div class="kc">${f0(c)} kcal</div></div></div>
-  <div class="bars"><div class="bar p"><div class="h"><span>Protein ${f1(p)} / ${f0(S.gp)} g</span><span>${p<=S.gp?'noch '+f1(S.gp-p)+' g':f1(p-S.gp)+' g über Ziel'}</span></div><div class="t"><i style="width:${fp*100}%"><b></b></i></div></div>
+  <div class="bars"><div class="bar p"><div class="h"><span>Protein ${f1(p)} / ${f0(S.gp)} g</span><span>${p<=S.gp?'noch '+f1(S.gp-p)+' g':f1(p-S.gp)+' g über Ziel'}</span></div><div class="t"><i style="width:${fp*100}%"></i></div></div>
   <div class="bar k"><div class="h"><span>Kalorien ${f0(c)} / ${f0(S.gk)} kcal</span><span>${c<=S.gk?'noch '+f0(S.gk-c)+' kcal':f0(c-S.gk)+' kcal über Ziel'}</span></div><div class="t"><i style="width:${fk*100}%"></i></div></div></div>`;
   if(prevFill&&prevFill.day===day&&(prevFill.fp!==fp||prevFill.fk!==fk)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     for(const[el,from]of[[$('#sum .bar.p .t i'),prevFill.fp],[$('#sum .bar.k .t i'),prevFill.fk]]){if(!el)continue;const to=el.style.width;
       el.style.transition='none';el.style.width=(from*100)+'%';void el.offsetWidth;el.style.transition='';el.style.width=to}
+  if(prevFill&&prevFill.day===day&&prevFill.fp!==fp&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    for(const el of document.querySelectorAll('#sum .parc')){el.style.transition='none';el.style.strokeDasharray=(prevFill.fp*C1)+' '+C1;void el.getBoundingClientRect();el.style.transition='';el.style.strokeDasharray=(fp*C1)+' '+C1}
   prevFill={day,fp,fk};
   const ql=q.trim().toLowerCase();
   let L=ql?S.entries.filter(e=>e.n.toLowerCase().includes(ql)):S.entries.filter(e=>e.t.slice(0,10)===day);
