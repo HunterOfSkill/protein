@@ -151,6 +151,12 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
 .vhead{display:flex;align-items:center;gap:8px;margin:22px 4px 0}.vhead span{font-size:20px;font-weight:600;color:var(--mute);flex:1}
 .vhead select{border:0;background:none;color:var(--or);font-size:16px;min-height:44px;max-width:52%}.vhead button{color:var(--or);font-size:16px;min-height:44px}.vhead button.on{background:var(--addbg);color:var(--onacc);border-radius:99px;padding:0 16px;min-height:36px;font-weight:700}
 .vedit{box-shadow:0 0 0 2px var(--or),var(--shadow)}
+.grip{display:grid;place-items:center;width:44px;height:44px;margin:-8px -12px -8px 2px;color:var(--mute);touch-action:none;cursor:grab;flex:none}
+.grip svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.sw-row.shift{transition:transform .18s ease}
+.sw-row.lift{z-index:5;transition:none;box-shadow:0 12px 30px rgba(0,0,0,.35);border-radius:16px;background:var(--sheet);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.sw-row.lift .grip{color:var(--or);cursor:grabbing}
+#vl.vedit{overflow:visible}
 .paste{margin:8px 0}.paste summary{color:var(--or);min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none}
 .paste summary::-webkit-details-marker{display:none}
 .paste textarea{width:100%;min-height:110px;border:0;border-radius:16px;background:var(--card);padding:12px;font-size:16px;resize:vertical}
@@ -231,6 +237,7 @@ const dlabel=k=>new Date(k+'T12:00').toLocaleDateString('de-DE',{day:'numeric',m
 const tlabel=t=>{const[d,h]=t.split('T');const[y,m,dd]=d.split('-');const[hh,mm]=h.split(':');return dd+'.'+m+'.'+y+', '+(+hh)+':'+mm};
 const IC={x:'<path d="M6 6l12 12M18 6L6 18"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'};
 const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>';
+const GRIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
 const TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>';
 
 /* ---------- Daten (bleiben auf diesem Gerät) ---------- */
@@ -251,7 +258,7 @@ if(!S||!Array.isArray(S.entries)||!Array.isArray(S.tpl))S=JSON.parse(JSON.string
 /* Korrektur: Shake hat 105 kcal pro 30 g Protein (vorher geschätzt 150) */
 if(!S.fix1){const fx=o=>{if(o&&o.n==='Shake'){if(o.p===30&&o.k===150)o.k=105;else if(o.p===60&&o.k===300)o.k=210}};
   S.tpl.forEach(fx);S.entries.forEach(fx);S.fix1=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-let today=dkey(new Date()),day=today,q='',F={},vEdit=false,vSort='freq',FOOD=[],persistAsked=false;
+let today=dkey(new Date()),day=today,q='',F={},vEdit=false,vSort=S.vsort||'freq',FOOD=[],persistAsked=false;
 let swOpen=null,drag=null,swJust=false,prevFill=null;
 /* KI-Anbieter + Schlüssel: liegen getrennt von den Einträgen, nur auf diesem Gerät, nie im Backup */
 const PROV={
@@ -343,7 +350,7 @@ function openAdd(tab,keepEdit){
   <div class="res cm" id="res"></div>
   <button class="btn cm off" id="sb">Protein sichern</button>
   <button class="btn sec cm" id="svt" hidden>Nur als Vorlage sichern</button>
-  <div class="vhead"><span>Vorlagen</span><select id="vs" aria-label="Sortierung"><option value="freq">Häufig benutzt</option><option value="new">Neueste</option><option value="name">Name</option><option value="p">Meiste Protein</option></select><button id="ve" class="${vEdit?'on':''}">${vEdit?'Fertig':'Bearbeiten'}</button></div>
+  <div class="vhead"><span>Vorlagen</span><select id="vs" aria-label="Sortierung"><option value="freq">Häufig benutzt</option><option value="new">Neueste</option><option value="name">Name</option><option value="p">Meiste Protein</option><option value="own">Eigene Reihenfolge</option></select><button id="ve" class="${vEdit?'on':''}">${vEdit?'Fertig':'Bearbeiten'}</button></div>
   <div class="card swl" id="vl"></div>
   <p class="note" id="vnote"></p>`);
   $('#vs').value=vSort;setTab(tab||'protein');renderV();
@@ -392,11 +399,12 @@ function saveTplOnly(){syncF();const{p,k}=calc();
   if(S.tpl.some(v=>v.n===n&&v.p===pp&&v.k===kk)){toast('Diese Vorlage gibt es schon.');return}
   const v={id:uid(),n,p:pp,k:kk,u:0,c:Date.now()};S.tpl.push(v);save();renderV();
   toast(n+' als Vorlage gespeichert',()=>{S.tpl=S.tpl.filter(y=>y!==v);save();renderV()})}
-function renderV(){const V=S.tpl.slice().sort(vSort==='name'?(a,b)=>a.n.localeCompare(b.n,'de'):vSort==='new'?(a,b)=>b.c-a.c:vSort==='p'?(a,b)=>b.p-a.p:(a,b)=>b.u-a.u);
+const sortedTpl=()=>vSort==='own'?S.tpl.slice():S.tpl.slice().sort(vSort==='name'?(a,b)=>a.n.localeCompare(b.n,'de'):vSort==='new'?(a,b)=>b.c-a.c:vSort==='p'?(a,b)=>b.p-a.p:(a,b)=>b.u-a.u);
+function renderV(){const V=sortedTpl();
   if(swOpen&&$('#vl')&&$('#vl').contains(swOpen))swOpen=null;
-  const vn=$('#vnote');if(vn)vn.textContent=vEdit?'Bearbeiten-Modus: Antippen öffnet die Vorlage zum Ändern. Tippe oben auf „Fertig“, um Vorlagen wieder direkt einzutragen.':'Antippen trägt eine Vorlage sofort ein. Nach links wischen löscht sie, unter „Bearbeiten“ kannst du sie ändern.';
+  const vn=$('#vnote');if(vn)vn.textContent=vEdit?'Bearbeiten-Modus: Antippen öffnet die Vorlage zum Ändern, am Griff rechts ziehen verschiebt sie. Tippe oben auf „Fertig“, um Vorlagen wieder direkt einzutragen.':'Antippen trägt eine Vorlage sofort ein. Nach links wischen löscht sie, unter „Bearbeiten“ kannst du sie ändern.';
   const vl=$('#vl');if(vl)vl.classList.toggle('vedit',vEdit);
-  $('#vl').innerHTML=V.length?V.map(v=>`<div class="sw-row" data-v="${esc(v.id)}"><button class="sw-del" tabindex="-1" aria-label="Vorlage ${esc(v.n)} löschen">${TRASH}</button><button class="item sw-fg" data-v="${esc(v.id)}"><span class="nm">${esc(v.n)}${vEdit?'<small>Tippen zum Bearbeiten</small>':''}</span><span class="val">${f1(v.p)} g<small>${f0(v.k)} kcal</small></span></button></div>`).join(''):'<div class="empty">Noch keine Vorlagen.</div>'}
+  $('#vl').innerHTML=V.length?V.map(v=>`<div class="sw-row" data-v="${esc(v.id)}"><button class="sw-del" tabindex="-1" aria-label="Vorlage ${esc(v.n)} löschen">${TRASH}</button><button class="item sw-fg" data-v="${esc(v.id)}"><span class="nm">${esc(v.n)}${vEdit?'<small>Tippen zum Bearbeiten</small>':''}</span><span class="val">${f1(v.p)} g<small>${f0(v.k)} kcal</small></span>${vEdit?`<span class="grip" aria-label="${esc(v.n)} verschieben">${GRIP}</span>`:''}</button></div>`).join(''):'<div class="empty">Noch keine Vorlagen.</div>'}
 
 /* ---------- Lebensmittel-Suche (Open Food Facts) ---------- */
 const pickStr=v=>typeof v==='string'?v:(v&&typeof v==='object'?(v.de||v.main||Object.values(v).find(s=>typeof s==='string')||''):'');
@@ -646,7 +654,7 @@ P.addEventListener('input',e=>{const t=e.target;if(!t.id||t.id==='bi'||t.id==='b
   if($('#sb'))upd()});
 for(const ev of ['change','keyup','focusout'])P.addEventListener(ev,()=>{if($('#sb'))upd()});
 P.addEventListener('change',e=>{const t=e.target;
-  if(t.id==='vs'){vSort=t.value;renderV()}
+  if(t.id==='vs'){vSort=t.value;S.vsort=vSort;save();renderV()}
   else if(t.id==='kp'&&PROV[t.value]){KI.prov=t.value;kiStore();renderKI()}
   else if(t.id==='kpt'&&PROV[t.value]){KI.prov=t.value;kiStore();setTab('food')}
   else if(t.id==='kif'){const f=t.files&&t.files[0];if(f){if(F.imgUrl)URL.revokeObjectURL(F.imgUrl);F.img=f;try{F.imgUrl=URL.createObjectURL(f)}catch(x){F.imgUrl=null}setTab('food')}}
@@ -654,6 +662,7 @@ P.addEventListener('change',e=>{const t=e.target;
 P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();searchFood()}});
 P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.classList.contains('sw-del')){const r=t.closest('.sw-row');if(r&&r.dataset.v)delTpl(r);return}
+  if(e.target.closest('.grip')||reJust)return;
   if(t.classList.contains('sw-fg')){if(swJust)return;if(swOpen){swClose();return}}
   if(t.dataset.pick){setSkin(t.dataset.pick);P.querySelectorAll('.skin').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pick===skin)))}
   else if(t.dataset.tab)setTab(t.dataset.tab);
@@ -693,7 +702,7 @@ function swSet(row,x,anim){const fg=row.querySelector('.sw-fg'),del=row.querySel
   fg.style.transform=x?'translateX('+x+'px)':'';del.style.width=(x<0?-x:0)+'px'}
 function swClose(){if(swOpen){const r=swOpen;swOpen=null;swSet(r,0,true)}}
 function swBind(el){
-  el.addEventListener('pointerdown',e=>{const fg=e.target.closest('.sw-fg');if(!fg||!el.contains(fg)||(e.pointerType==='mouse'&&e.button!==0))return;
+  el.addEventListener('pointerdown',e=>{const fg=e.target.closest('.sw-fg');if(!fg||!el.contains(fg)||e.target.closest('.grip')||(e.pointerType==='mouse'&&e.button!==0))return;
     const row=fg.parentElement;if(swOpen&&swOpen!==row)swClose();
     drag={row,fg,id:e.pointerId,x0:e.clientX,y0:e.clientY,base:swOpen===row?-DEL_W:0,dir:'',x:0}});
   el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
@@ -710,6 +719,26 @@ function swBind(el){
   el.addEventListener('pointercancel',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
     if(d.dir==='h'){swSet(d.row,d.base,true);swOpen=d.base?d.row:null}})}
 swBind(LIST);swBind(P);
+/* Vorlagen im Bearbeiten-Modus am Griff hoch/runter ziehen */
+let re=null,reJust=false;
+P.addEventListener('pointerdown',e=>{const g=e.target.closest('#vl .grip');if(!g||(e.pointerType==='mouse'&&e.button!==0))return;
+  e.preventDefault();const row=g.closest('.sw-row'),rows=[...$('#vl').querySelectorAll('.sw-row')],i=rows.indexOf(row);
+  re={row,rows,i,to:i,id:e.pointerId,y0:e.clientY,s0:P.scrollTop,h:row.offsetHeight,mids:rows.map(r=>r.offsetTop+r.offsetHeight/2),top:row.offsetTop,raf:0,lastY:e.clientY};
+  try{g.setPointerCapture(e.pointerId)}catch(x){}
+  row.classList.add('lift');rows.forEach(r=>{if(r!==row)r.classList.add('shift')});
+  const loop=()=>{if(!re)return;const pr=P.getBoundingClientRect();
+    const z=56;if(re.lastY<pr.top+z)P.scrollTop-=Math.ceil((pr.top+z-re.lastY)/z*6);else if(re.lastY>pr.bottom-z)P.scrollTop+=Math.ceil((re.lastY-pr.bottom+z)/z*6);reMove();re.raf=requestAnimationFrame(loop)};re.raf=requestAnimationFrame(loop)});
+function reMove(){const dy=re.lastY-re.y0+(P.scrollTop-re.s0);re.row.style.transform='translateY('+dy+'px)';
+  const c=re.top+re.h/2+dy;let to=re.i;
+  for(let k=0;k<re.rows.length;k++){if(k<re.i&&c<re.mids[k])to=Math.min(to,k);if(k>re.i&&c>re.mids[k])to=Math.max(to,k)}
+  re.to=to;re.rows.forEach((r,k)=>{if(r===re.row)return;let sh=0;if(re.i<k&&k<=to)sh=-re.h;else if(to<=k&&k<re.i)sh=re.h;r.style.transform=sh?'translateY('+sh+'px)':''})}
+P.addEventListener('pointermove',e=>{if(!re||e.pointerId!==re.id)return;e.preventDefault();re.lastY=e.clientY;reMove()});
+function reEnd(e){if(!re||e.pointerId!==re.id)return;const r=re;re=null;cancelAnimationFrame(r.raf);
+  r.rows.forEach(x=>{x.classList.remove('lift','shift');x.style.transform=''});
+  reJust=true;setTimeout(()=>{reJust=false},300);
+  if(r.to!==r.i){const ord=sortedTpl(),[m]=ord.splice(r.i,1);ord.splice(r.to,0,m);S.tpl=ord;vSort='own';S.vsort='own';save();const vs=$('#vs');if(vs)vs.value='own'}
+  renderV()}
+P.addEventListener('pointerup',reEnd);P.addEventListener('pointercancel',reEnd);
 P.addEventListener('scroll',()=>{if(swOpen&&!drag)swClose()},{passive:true});
 document.addEventListener('pointerdown',e=>{if(swOpen&&!swOpen.contains(e.target)){swClose();swJust=true;setTimeout(()=>{swJust=false},400)}},true);
 window.addEventListener('scroll',()=>{if(swOpen&&!drag)swClose()},{passive:true});
