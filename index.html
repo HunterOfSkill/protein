@@ -75,7 +75,18 @@ h1{font-size:34px;line-height:1.1;margin:18px 0 12px;font-weight:800;letter-spac
 .bars{display:grid;gap:12px;padding:8px 0 18px}
 .bar .h{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;gap:0 8px}.bar .h span{white-space:nowrap}.bar .h span:last-child{color:var(--mute);margin-left:auto}
 .bar .t{height:8px;background:var(--fill);border-radius:9px;margin-top:6px;overflow:hidden}
-.bar .t i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g1),var(--g2));transition:width .4s}
+.bar .t i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g1),var(--g2));transition:width .9s cubic-bezier(.2,.8,.2,1)}
+/* Protein-Leiste: Flüssigkeit mit Wellen, als würde sie gerade gefüllt */
+.bar.p .t{height:14px}
+.bar.p .t i{position:relative;overflow:hidden}
+.bar.p .t i::before,.bar.p .t i::after{content:"";position:absolute;inset:0;background-repeat:repeat-x;pointer-events:none}
+.bar.p .t i::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Cpath d='M0 9 Q12 4 24 9 T48 9 V16 H0Z' fill='white' fill-opacity='.3'/%3E%3C/svg%3E");background-size:48px 100%;animation:wv1 1.5s linear infinite}
+.bar.p .t i::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 10 Q16 6 32 10 T64 10 V16 H0Z' fill='white' fill-opacity='.18'/%3E%3C/svg%3E");background-size:64px 100%;animation:wv2 2.3s linear infinite}
+.bar.p .t i b{position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:shine 2.8s ease-in-out infinite;will-change:transform}
+@keyframes wv1{to{background-position:48px 0}}
+@keyframes wv2{to{background-position:-64px 0}}
+@keyframes shine{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.bar.p .t i::before,.bar.p .t i::after,.bar.p .t i b{animation:none}.bar.p .t i b{display:none}}
 .bar.k .t i{background:var(--kc)}
 h2{font-size:17px;color:var(--mute);font-weight:600;margin:24px 4px 0}
 h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
@@ -243,7 +254,7 @@ if(!S||!Array.isArray(S.entries)||!Array.isArray(S.tpl))S=JSON.parse(JSON.string
 if(!S.fix1){const fx=o=>{if(o&&o.n==='Shake'){if(o.p===30&&o.k===150)o.k=105;else if(o.p===60&&o.k===300)o.k=210}};
   S.tpl.forEach(fx);S.entries.forEach(fx);S.fix1=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let today=dkey(new Date()),day=today,q='',F={},vEdit=false,vSort='freq',FOOD=[],persistAsked=false;
-let swOpen=null,drag=null,swJust=false;
+let swOpen=null,drag=null,swJust=false,prevFill=null;
 /* KI-Anbieter + Schlüssel: liegen getrennt von den Einträgen, nur auf diesem Gerät, nie im Backup */
 const PROV={
   claude:{name:'Claude',model:'claude-haiku-5-5',url:'https://platform.claude.com/settings/keys',site:'platform.claude.com/settings/keys',hint:'„sk-ant-“',extra:'Eine Suche kostet meist weniger als 0,1 Cent.'},
@@ -288,8 +299,12 @@ function render(){
   <circle class="trk" cx="120" cy="120" r="100" stroke-width="20"/>${fp>0?`<circle cx="120" cy="120" r="100" fill="none" stroke="url(#gr)" stroke-width="20" stroke-linecap="round" stroke-dasharray="${fp*C1} ${C1}" transform="rotate(-90 120 120)"/>`:''}
   <circle class="trk" cx="120" cy="120" r="74" stroke-width="9"/>${fk>0?`<circle cx="120" cy="120" r="74" fill="none" style="stroke:var(--kc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${fk*C2} ${C2}" transform="rotate(-90 120 120)"/>`:''}</svg>
   <div class="ctr"><div class="pc">${f0(p/S.gp*100)} %</div><div class="big">${f1(p)} g</div><div class="lb">Aufgenommen</div><div class="kc">${f0(c)} kcal</div></div></div>
-  <div class="bars"><div class="bar"><div class="h"><span>Protein ${f1(p)} / ${f0(S.gp)} g</span><span>${p<=S.gp?'noch '+f1(S.gp-p)+' g':f1(p-S.gp)+' g über Ziel'}</span></div><div class="t"><i style="width:${fp*100}%"></i></div></div>
+  <div class="bars"><div class="bar p"><div class="h"><span>Protein ${f1(p)} / ${f0(S.gp)} g</span><span>${p<=S.gp?'noch '+f1(S.gp-p)+' g':f1(p-S.gp)+' g über Ziel'}</span></div><div class="t"><i style="width:${fp*100}%"><b></b></i></div></div>
   <div class="bar k"><div class="h"><span>Kalorien ${f0(c)} / ${f0(S.gk)} kcal</span><span>${c<=S.gk?'noch '+f0(S.gk-c)+' kcal':f0(c-S.gk)+' kcal über Ziel'}</span></div><div class="t"><i style="width:${fk*100}%"></i></div></div></div>`;
+  if(prevFill&&prevFill.day===day&&(prevFill.fp!==fp||prevFill.fk!==fk)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    for(const[el,from]of[[$('#sum .bar.p .t i'),prevFill.fp],[$('#sum .bar.k .t i'),prevFill.fk]]){if(!el)continue;const to=el.style.width;
+      el.style.transition='none';el.style.width=(from*100)+'%';void el.offsetWidth;el.style.transition='';el.style.width=to}
+  prevFill={day,fp,fk};
   const ql=q.trim().toLowerCase();
   let L=ql?S.entries.filter(e=>e.n.toLowerCase().includes(ql)):S.entries.filter(e=>e.t.slice(0,10)===day);
   L=L.slice().sort((a,b)=>b.t.localeCompare(a.t));
