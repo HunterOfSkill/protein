@@ -324,8 +324,8 @@ function openAdd(tab){
   <button class="btn cm off" id="sb">Protein sichern</button>
   <button class="btn sec cm" id="svt" hidden>Nur als Vorlage sichern</button>
   <div class="vhead"><span>Vorlagen</span><select id="vs" aria-label="Sortierung"><option value="freq">Häufig benutzt</option><option value="new">Neueste</option><option value="name">Name</option><option value="p">Meiste Protein</option></select><button id="ve">${vEdit?'Fertig':'Bearbeiten'}</button></div>
-  <div class="card list" id="vl"></div>
-  <p class="note">Tippe eine Vorlage, um sie sofort einzutragen. Unter „Bearbeiten“ kannst du Vorlagen ändern oder löschen.</p>`);
+  <div class="card swl" id="vl"></div>
+  <p class="note">Antippen trägt eine Vorlage sofort ein. Nach links wischen löscht sie, unter „Bearbeiten“ kannst du sie ändern.</p>`);
   $('#vs').value=vSort;setTab(tab||'protein');renderV();
   if(tab==='food'){const f=$(kiOn()?'#ka':'#fq');if(f)f.focus()}
 }
@@ -373,7 +373,8 @@ function saveTplOnly(){syncF();const{p,k}=calc();
   const v={id:uid(),n,p:pp,k:kk,u:0,c:Date.now()};S.tpl.push(v);save();renderV();
   toast(n+' als Vorlage gespeichert',()=>{S.tpl=S.tpl.filter(y=>y!==v);save();renderV()})}
 function renderV(){const V=S.tpl.slice().sort(vSort==='name'?(a,b)=>a.n.localeCompare(b.n,'de'):vSort==='new'?(a,b)=>b.c-a.c:vSort==='p'?(a,b)=>b.p-a.p:(a,b)=>b.u-a.u);
-  $('#vl').innerHTML=V.length?V.map(v=>`<button class="item" data-v="${esc(v.id)}"><span class="nm">${esc(v.n)}${vEdit?'<small>Tippen zum Bearbeiten</small>':''}</span><span class="val">${f1(v.p)} g<small>${f0(v.k)} kcal</small></span></button>`).join(''):'<div class="empty">Noch keine Vorlagen.</div>'}
+  if(swOpen&&$('#vl')&&$('#vl').contains(swOpen))swOpen=null;
+  $('#vl').innerHTML=V.length?V.map(v=>`<div class="sw-row" data-v="${esc(v.id)}"><button class="sw-del" tabindex="-1" aria-label="Vorlage ${esc(v.n)} löschen">${TRASH}</button><button class="item sw-fg" data-v="${esc(v.id)}"><span class="nm">${esc(v.n)}${vEdit?'<small>Tippen zum Bearbeiten</small>':''}</span><span class="val">${f1(v.p)} g<small>${f0(v.k)} kcal</small></span></button></div>`).join(''):'<div class="empty">Noch keine Vorlagen.</div>'}
 
 /* ---------- Lebensmittel-Suche (Open Food Facts) ---------- */
 const pickStr=v=>typeof v==='string'?v:(v&&typeof v==='object'?(v.de||v.main||Object.values(v).find(s=>typeof s==='string')||''):'');
@@ -629,6 +630,8 @@ P.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='bi'&&t.files&&t.files[0]){t.files[0].text().then(importData).catch(()=>toast('Datei konnte nicht gelesen werden.'))}});
 P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();searchFood()}});
 P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.classList.contains('sw-del')){const r=t.closest('.sw-row');if(r&&r.dataset.v)delTpl(r);return}
+  if(t.classList.contains('sw-fg')){if(swJust)return;if(swOpen){swClose();return}}
   if(t.dataset.pick){setSkin(t.dataset.pick);P.querySelectorAll('.skin').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pick===skin)))}
   else if(t.dataset.tab)setTab(t.dataset.tab);
   else if(t.id==='sb'||t.id==='okb')saveAdd();
@@ -666,28 +669,35 @@ function swSet(row,x,anim){const fg=row.querySelector('.sw-fg'),del=row.querySel
   const tr=anim?'':'none';fg.style.transition=tr;del.style.transition=tr;
   fg.style.transform=x?'translateX('+x+'px)':'';del.style.width=(x<0?-x:0)+'px'}
 function swClose(){if(swOpen){const r=swOpen;swOpen=null;swSet(r,0,true)}}
-LIST.addEventListener('pointerdown',e=>{const fg=e.target.closest('.sw-fg');if(!fg||(e.pointerType==='mouse'&&e.button!==0))return;
-  const row=fg.parentElement;if(swOpen&&swOpen!==row)swClose();
-  drag={row,fg,id:e.pointerId,x0:e.clientX,y0:e.clientY,base:swOpen===row?-DEL_W:0,dir:'',x:0}});
-LIST.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
-  const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
-  if(!drag.dir){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
-    drag.dir=Math.abs(dx)>Math.abs(dy)?'h':'v';
-    if(drag.dir==='h'){try{drag.fg.setPointerCapture(e.pointerId)}catch(x){}}}
-  if(drag.dir!=='h')return;
-  let x=Math.min(0,drag.base+dx);if(x<-DEL_W)x=-DEL_W+(x+DEL_W)*0.3;
-  drag.x=x;swSet(drag.row,x,false)});
-LIST.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.dir!=='h')return;
-  swJust=true;setTimeout(()=>{swJust=false},350);
-  const open=d.x<-DEL_W/2;swSet(d.row,open?-DEL_W:0,true);swOpen=open?d.row:null});
-LIST.addEventListener('pointercancel',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
-  if(d.dir==='h'){swSet(d.row,d.base,true);swOpen=d.base?d.row:null}});
+function swBind(el){
+  el.addEventListener('pointerdown',e=>{const fg=e.target.closest('.sw-fg');if(!fg||!el.contains(fg)||(e.pointerType==='mouse'&&e.button!==0))return;
+    const row=fg.parentElement;if(swOpen&&swOpen!==row)swClose();
+    drag={row,fg,id:e.pointerId,x0:e.clientX,y0:e.clientY,base:swOpen===row?-DEL_W:0,dir:'',x:0}});
+  el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+    if(!drag.dir){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+      drag.dir=Math.abs(dx)>Math.abs(dy)?'h':'v';
+      if(drag.dir==='h'){try{drag.fg.setPointerCapture(e.pointerId)}catch(x){}}}
+    if(drag.dir!=='h')return;
+    let x=Math.min(0,drag.base+dx);if(x<-DEL_W)x=-DEL_W+(x+DEL_W)*0.3;
+    drag.x=x;swSet(drag.row,x,false)});
+  el.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.dir!=='h')return;
+    swJust=true;setTimeout(()=>{swJust=false},350);
+    const open=d.x<-DEL_W/2;swSet(d.row,open?-DEL_W:0,true);swOpen=open?d.row:null});
+  el.addEventListener('pointercancel',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+    if(d.dir==='h'){swSet(d.row,d.base,true);swOpen=d.base?d.row:null}})}
+swBind(LIST);swBind(P);
+P.addEventListener('scroll',()=>{if(swOpen&&!drag)swClose()},{passive:true});
 document.addEventListener('pointerdown',e=>{if(swOpen&&!swOpen.contains(e.target)){swClose();swJust=true;setTimeout(()=>{swJust=false},400)}},true);
 window.addEventListener('scroll',()=>{if(swOpen&&!drag)swClose()},{passive:true});
-function delEntry(row){const o=S.entries.find(x=>x.id===row.dataset.e);if(!o)return;swOpen=null;
-  const done=()=>{const i=S.entries.indexOf(o);if(i<0)return;S.entries.splice(i,1);save();toast(o.n+' gelöscht',()=>{S.entries.splice(Math.min(i,S.entries.length),0,o);save()})};
+function swRemove(row,done){swOpen=null;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
   row.style.height=row.offsetHeight+'px';void row.offsetHeight;row.classList.add('gone');setTimeout(done,230)}
+function delEntry(row){const o=S.entries.find(x=>x.id===row.dataset.e);if(!o)return;
+  swRemove(row,()=>{const i=S.entries.indexOf(o);if(i<0)return;S.entries.splice(i,1);save();toast(o.n+' gelöscht',()=>{S.entries.splice(Math.min(i,S.entries.length),0,o);save()})})}
+function delTpl(row){const v=S.tpl.find(x=>x.id===row.dataset.v);if(!v)return;
+  swRemove(row,()=>{const i=S.tpl.indexOf(v);if(i<0)return;S.tpl.splice(i,1);save();if($('#vl'))renderV();
+    toast('Vorlage „'+v.n+'“ gelöscht',()=>{S.tpl.splice(Math.min(i,S.tpl.length),0,v);save();if($('#vl'))renderV()})})}
 LIST.addEventListener('click',e=>{
   const del=e.target.closest('.sw-del');if(del){delEntry(del.closest('.sw-row'));return}
   const row=e.target.closest('.sw-row');if(!row)return;
