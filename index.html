@@ -52,7 +52,9 @@ body{margin:0;background:transparent;color:var(--ink);font:17px/1.4 -apple-syste
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--or);outline-offset:2px}
-.wrap{max-width:560px;margin:0 auto;padding:16px 16px 130px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 130px;touch-action:pan-y}
+@supports (touch-action:pan-y pinch-zoom){.wrap{touch-action:pan-y pinch-zoom}}
+.wrap.dsw{-webkit-user-select:none;user-select:none}
 .top{display:flex;align-items:center;gap:8px}
 .pill{background:var(--card);border-radius:99px;padding:10px 18px;color:var(--or);font-weight:600;box-shadow:0 1px 3px #0001;min-height:44px;white-space:nowrap;border:1px solid var(--gb);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .rbtn{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:0 1px 3px #0001;flex:none;border:1px solid var(--gb);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
@@ -226,9 +228,11 @@ h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 6px 0}
   <h1>Protein Tracker</h1>
   <p class="warn" id="warn" hidden>Speichern ist hier gerade nicht möglich (z. B. privater Modus). Einträge gehen beim Schließen verloren.</p>
   <input class="search" id="q" type="search" placeholder="Suchen" autocomplete="off" aria-label="Einträge suchen">
+  <div id="day">
   <section class="card" id="sum"></section>
   <h2 id="lh">Aufgenommenes Protein</h2>
   <section class="card swl" id="list"></section>
+  </div>
 </div>
 <div class="dock"><div class="dockin">
   <button class="rbtn" id="food" aria-label="Lebensmittel suchen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18M19 3c-2 1.5-3 4.5-3 8h3v10"/></svg></button>
@@ -795,6 +799,31 @@ P.addEventListener('pointerup',reEnd);P.addEventListener('pointercancel',reEnd);
 P.addEventListener('scroll',()=>{if(swOpen&&!drag)swClose()},{passive:true});
 document.addEventListener('pointerdown',e=>{if(swOpen&&!swOpen.contains(e.target)){swClose();swJust=true;setTimeout(()=>{swJust=false},400)}},true);
 window.addEventListener('scroll',()=>{if(swOpen&&!drag)swClose()},{passive:true});
+/* Hauptansicht: nach rechts wischen = Tag davor, nach links = Tag danach (nicht auf den Einträgen – dort wird gelöscht) */
+const DAY=$('#day'),WRAP=$('.wrap');let dsw=null,dswJust=false,dswAnim=false;
+function dayShift(n){const d=new Date(day+'T12:00');d.setDate(d.getDate()+n);setDay(dkey(d))}
+function daySet(x,tr){DAY.style.transition=tr||'none';DAY.style.transform=x?'translateX('+x+'px)':''}
+WRAP.addEventListener('pointerdown',e=>{if(dswAnim||(dsw&&dsw.dir)||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('.sw-row,input,textarea,select'))return;
+  dsw={id:e.pointerId,x0:e.clientX,y0:e.clientY,dir:'',dx:0,lx:e.clientX,lt:e.timeStamp,vx:0}});
+WRAP.addEventListener('pointermove',e=>{if(!dsw||e.pointerId!==dsw.id)return;
+  const dx=e.clientX-dsw.x0,dy=e.clientY-dsw.y0;
+  if(!dsw.dir){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;
+    if(Math.abs(dx)<=Math.abs(dy)*1.2){dsw=null;return}
+    dsw.dir='h';WRAP.classList.add('dsw');try{WRAP.setPointerCapture(e.pointerId)}catch(x){}}
+  const dt=e.timeStamp-dsw.lt;if(dt>0){dsw.vx=.7*(e.clientX-dsw.lx)/dt+.3*dsw.vx;dsw.lx=e.clientX;dsw.lt=e.timeStamp}
+  dsw.dx=dx;daySet(dx)});
+function dswEnd(e,cancel){if(!dsw||e.pointerId!==dsw.id)return;const d=dsw;dsw=null;if(d.dir!=='h')return;
+  WRAP.classList.remove('dsw');dswJust=true;setTimeout(()=>{dswJust=false},350);
+  const w=WRAP.clientWidth||innerWidth,s=d.dx>0?1:-1;
+  const go=!cancel&&(Math.abs(d.dx)>Math.min(90,w*.22)||(Math.abs(d.dx)>30&&Math.abs(d.vx)>.35&&Math.sign(d.vx)===s));
+  if(!go){daySet(0,'transform .22s ease');return}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){daySet(0);dayShift(-s);return}
+  dswAnim=true;daySet(s*w,'transform .15s ease-in');
+  setTimeout(()=>{dayShift(-s);daySet(-s*w);void DAY.offsetWidth;daySet(0,'transform .28s cubic-bezier(.2,.8,.2,1)');setTimeout(()=>{dswAnim=false},290)},150)}
+WRAP.addEventListener('pointerup',e=>dswEnd(e,false));
+WRAP.addEventListener('pointercancel',e=>dswEnd(e,true));
+WRAP.addEventListener('lostpointercapture',e=>{if(e.target===WRAP)dswEnd(e,true)});
+document.addEventListener('click',e=>{if(dswJust){dswJust=false;e.stopPropagation();e.preventDefault()}},true);
 function swRemove(row,done){swOpen=null;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
   row.style.height=row.offsetHeight+'px';void row.offsetHeight;row.classList.add('gone');setTimeout(done,230)}
